@@ -123,6 +123,12 @@ if [ -f $D${sysconfdir}/default/yaft ] && [ ! -e $D${sysconfdir}/default/console
 fi
 rm -f $D${sysconfdir}/default/yaft
 
+# The retired boot-time generator is absent from the new package's file list,
+# so an opkg upgrade leaves the old one behind. It sets CRUFT_FONT through a
+# drop-in, which outranks /etc/cruft.conf, so remove it (and any stale
+# generator output) before the static wiring below takes over.
+rm -f $D${systemd_unitdir}/system-generators/cruft-generator
+
 # Static console wiring (output of the retired systemd generator, made
 # permanent): alias on-demand VTs (logind autovt@) to cruft@, want the
 # boot VT's cruft@ on getty.target, mask the managed kernel gettys.
@@ -161,6 +167,13 @@ kernel)
     done
     ;;
 esac
+
+# The rewritten wiring only takes effect once systemd re-reads it. At image
+# build time $D is set and there is no running systemd.
+if [ -z "$D" ] && [ -d /run/systemd/system ]; then
+    rm -rf /run/systemd/generator/cruft@.service.d
+    systemctl daemon-reload || true
+fi
 }
 
 pkg_postrm:${PN}() {
@@ -179,6 +192,11 @@ for n in $CONSOLE_TTYS; do
     rm -f $SYSDIR/getty@tty${n}.service \
         $SYSDIR/getty.target.wants/cruft@tty${n}.service
 done
+rm -f $D${systemd_unitdir}/system-generators/cruft-generator
+if [ -z "$D" ] && [ -d /run/systemd/system ]; then
+    rm -rf /run/systemd/generator/cruft@.service.d
+    systemctl daemon-reload || true
+fi
 }
 
 FILES:${PN} += "${datadir}/terminfo \

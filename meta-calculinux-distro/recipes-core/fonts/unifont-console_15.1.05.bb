@@ -1,6 +1,6 @@
 SUMMARY = "Demand-paged GNU Unifont blob for the cruft console (optional BMP/CJK profile)"
 DESCRIPTION = "Converts GNU Unifont .hex into a native 8x16 CRUFTFN1 mmap-friendly glyph \
-file used by cruft when CRUFT_FONT / CONSOLE_FONT=unifont points at this blob. Full \
+file used by cruft when CRUFT_FONT points at this blob. Full \
 BMP/CJK coverage for sessions that need Han ideographs beyond the default 6x12 font."
 
 LICENSE = "GPL-2.0-or-later | OFL-1.1"

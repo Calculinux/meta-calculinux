@@ -3,7 +3,7 @@
 #
 # Usage (on device, as root on the LCD console or over SSH):
 #   cruft-budget-check
-# Font profiles (also via /etc/default/console CONSOLE_FONT=...):
+# Font profiles (also via /etc/cruft.conf CRUFT_FONT=...):
 #   default / miniwi / unifont — or set CRUFT_FONT=/path/to.cruftfont
 set -eu
 
@@ -75,7 +75,7 @@ printf 'budget-check: box ┌─┐│└─┘\n'
 echo "cruft-budget-check: ok"
 case "$FONT" in
 */console.cruftfont|*/miniwi.cruftfont)
-	echo "note: Han ideographs may tofu; set CONSOLE_FONT=unifont (or CRUFT_FONT=.../unifont.cruftfont) for full BMP"
+	echo "note: Han ideographs may tofu; set CRUFT_FONT=/usr/share/cruft/unifont.cruftfont for full BMP"
 	;;
 esac
 echo "Manual on Lyra: kill cruft (fbcon returns); run picocalc-kbd-test and switch back"
