@@ -178,10 +178,10 @@ if [ -z "$D" ] && [ -d /run/systemd/system ]; then
            /run/systemd/generator/autovt@.service.d
     rm -f /run/systemd/generator/autovt@.service \
           /run/systemd/generator/getty.target.wants/cruft@tty*.service
-    # shellcheck disable=SC2086
-    for n in $CONSOLE_TTYS; do
-        rm -f /run/systemd/generator/getty@tty${n}.service
-    done
+    # Numeric VTs only: this clears masks the old generator wrote for a
+    # previous CONSOLE_TTYS as well, without touching serial names such as
+    # getty@ttyAMA0.
+    rm -f /run/systemd/generator/getty@tty[0-9]*.service
     systemctl daemon-reload || true
 fi
 }
@@ -211,10 +211,10 @@ if [ -z "$D" ] && [ -d /run/systemd/system ]; then
            /run/systemd/generator/autovt@.service.d
     rm -f /run/systemd/generator/autovt@.service \
           /run/systemd/generator/getty.target.wants/cruft@tty*.service
-    # shellcheck disable=SC2086
-    for n in $CONSOLE_TTYS; do
-        rm -f /run/systemd/generator/getty@tty${n}.service
-    done
+    # Numeric VTs only: this clears masks the old generator wrote for a
+    # previous CONSOLE_TTYS as well, without touching serial names such as
+    # getty@ttyAMA0.
+    rm -f /run/systemd/generator/getty@tty[0-9]*.service
     systemctl daemon-reload || true
 fi
 }
