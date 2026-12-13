@@ -88,7 +88,14 @@ FILES:${PN} += " \
     ${systemd_system_unitdir} \
 "
 
-# Talks to bluetoothd over D-Bus; nothing on the link line exposes this.
+# The ALSA PCM/CTL plugins are the advertised way to reach a BlueALSA
+# device; without them `aplay -D bluealsa:<mac>` fails with "Unknown PCM".
+# Recommend them so a plain feed install of bluez-alsa gets the working
+# setup, while keeping them a separate package for a daemon-only install.
+RRECOMMENDS:${PN} = "${PN}-plugins"
+
+# bluealsad links libbluetooth, so shlibs already pins bluez5; keep the
+# explicit dependency as belt-and-braces for the D-Bus policy/daemon.
 RDEPENDS:${PN} += "bluez5"
 
 SYSTEMD_SERVICE:${PN} = "bluealsa.service bluealsa-aplay.service"
