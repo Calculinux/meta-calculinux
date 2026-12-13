@@ -98,4 +98,4 @@ RRECOMMENDS:${PN} = "${PN}-plugins"
 # explicit dependency as belt-and-braces for the D-Bus policy/daemon.
 RDEPENDS:${PN} += "bluez5"
 
-SYSTEMD_SERVICE:${PN} = "bluealsa.service bluealsa-aplay.service"
+SYSTEMD_SERVICE:${PN} = "bluealsa.service"
