@@ -58,7 +58,6 @@ RDEPENDS:${PN} = " \
     gettext \
     glkcli \
     glkterm \
-    gnuchess \
     gpm \
     hexedit \
     iftop \
