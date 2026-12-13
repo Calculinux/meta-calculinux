@@ -93,6 +93,7 @@ IMAGE_INSTALL += " \
     util-linux \
     wget \
     which \
+    wifi-naming \
     wireless-regdb-static \
     cruft \
     zip \

@@ -3,6 +3,7 @@ FILESEXTRAPATHS:prepend := "${THISDIR}/files:"
 SRC_URI:append := " \
                     file://fstab \
                     file://locale.sh \
+                    file://data-mount-warning.sh \
                   "
                   
 do_install:append() {
@@ -14,6 +15,10 @@ do_install:append() {
     
     install -d ${D}${sysconfdir}/profile.d
     install -m 0644 ${WORKDIR}/sources/locale.sh ${D}${sysconfdir}/profile.d/locale.sh
+    # Warn at login when the writable overlay did not mount; otherwise the
+    # only clue is an early dmesg line.
+    install -m 0644 ${WORKDIR}/sources/data-mount-warning.sh \
+        ${D}${sysconfdir}/profile.d/data-mount-warning.sh
 
     install -d ${D}${sysconfdir}
 
