@@ -19,8 +19,16 @@ on:
   push:
     branches: [ main, develop ]
     tags: [ 'v*' ]
+    # A docs-only change cannot alter the image; tag builds are unaffected
+    # because path filters do not apply to tag pushes.
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
   pull_request:
     branches: [ main ]
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
   workflow_dispatch:
 
 permissions:
