@@ -8,33 +8,30 @@ test -n "${{BOOT_B_LEFT}}" || setenv BOOT_B_LEFT 1;
 
 setenv rauc_slot;
 
-if test "${{BOOT_ORDER}}" = "A"; then
-    echo "Found only slot A, booting....";
-    setenv rauc_slot "A";
-elif test "${{BOOT_ORDER}}" = "B"; then
-    echo "Found only slot B, booting.... ";
-    setenv rauc_slot "B";
-elif test "${{BOOT_ORDER}}" = "A B"; then
-    if test ${{BOOT_A_LEFT}} -gt 0; then
-        echo "Found valid slot A, ${{BOOT_A_LEFT}} attempts remaining";
-        setexpr BOOT_A_LEFT ${{BOOT_A_LEFT}} - 1;
-        setenv rauc_slot "A";
-    else
-        echo "Found slot B, booting.... ";
-        setenv BOOT_ORDER "B";
-        setenv rauc_slot "B";
+# RAUC bootchooser semantics: walk BOOT_ORDER in preference order and take the
+# first slot that still has attempts left. Compare single tokens only ("xA" /
+# "xB") - U-Boot hush word-splits a test operand that expands to a two-word
+# value, so comparing the whole order string against "A B" is a syntax error /
+# data abort on 2026.07 (issue #170). Do not collapse BOOT_ORDER to the
+# surviving slot: the *_LEFT counters, not the order string, are what fail
+# over and retry.
+for BOOT_SLOT in ${{BOOT_ORDER}}; do
+    if test "x${{rauc_slot}}" = "x"; then
+        if test "x${{BOOT_SLOT}}" = "xA"; then
+            if test 0x${{BOOT_A_LEFT}} -gt 0; then
+                echo "Found valid slot A, ${{BOOT_A_LEFT}} attempts remaining";
+                setexpr BOOT_A_LEFT ${{BOOT_A_LEFT}} - 1;
+                setenv rauc_slot "A";
+            fi;
+        elif test "x${{BOOT_SLOT}}" = "xB"; then
+            if test 0x${{BOOT_B_LEFT}} -gt 0; then
+                echo "Found valid slot B, ${{BOOT_B_LEFT}} attempts remaining";
+                setexpr BOOT_B_LEFT ${{BOOT_B_LEFT}} - 1;
+                setenv rauc_slot "B";
+            fi;
+        fi;
     fi;
-elif test "${{BOOT_ORDER}}" = "B A"; then
-    if test ${{BOOT_B_LEFT}} -gt 0; then
-        echo "Found valid slot B, ${{BOOT_B_LEFT}} attempts remaining";
-        setexpr BOOT_B_LEFT ${{BOOT_B_LEFT}} - 1;
-        setenv rauc_slot "B";
-    else
-        echo "Found slot A, booting.... ";
-        setenv BOOT_ORDER "A";
-        setenv rauc_slot "A";
-    fi;
-fi;
+done;
 
 if test -n "${{rauc_slot}}"; then
     echo "Saving Environment from bootcmd";
