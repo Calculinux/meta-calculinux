@@ -2,27 +2,15 @@
 # This is the basis of a recipe and may need further editing in order to be fully functional.
 # (Feel free to remove these comments when editing.)
 
-# WARNING: the following LICENSE and LIC_FILES_CHKSUM values are best guesses - it is
-# your responsibility to verify that the values are complete and correct.
-#
-# The following license files were not able to be identified and are
-# represented as "Unknown" below, you will need to check them yourself:
-#   LICENSE
-#   deps/libchdr/LICENSE.txt
-#   deps/libchdr/deps/lzma-25.01/LICENSE
-#   deps/minizip/LICENSE
-#
-# NOTE: multiple licenses have been detected; they have been separated with &
-# in the LICENSE value for now since it is a reasonable assumption that all
-# of the licenses apply. If instead there is a choice between the multiple
-# licenses then you should change the value to separate the licenses with |
-# instead of &. If there is any doubt, check the accompanying documentation
-# to determine which situation is applicable.
-LICENSE = "GPL-2.0-or-later&MIT"
-LIC_FILES_CHKSUM = "file://LICENSE;md5=3cb79dafc1fb222af3f1c5e010bdc39a \ 
-					file://deps/libchdr/deps/lzma-25.01/LICENSE;md5=3d1ec3e25748dcd6bbe8f0fb938a4fcf \
-					file://deps/minizip/LICENSE;md5=3b64f9defa09db5b9646e20f4f431b25 \
-					file://deps/rcheevos/LICENSE;md5=466b936a0a89a7677882b9a92c189c2f"
+# The tree is a mix of components, all compiled into the binary: retrorun
+# itself (GPL-2.0-or-later), libchdr (BSD-3-Clause), the bundled LZMA SDK
+# (public domain), minizip (zlib/MIT) and rcheevos (MIT).
+LICENSE = "GPL-2.0-or-later & MIT & BSD-3-Clause"
+LIC_FILES_CHKSUM = "file://LICENSE;md5=3cb79dafc1fb222af3f1c5e010bdc39a \
+                    file://deps/libchdr/LICENSE.txt;md5=bbefe6d56c3df4080ce1f8e0541c2b34 \
+                    file://deps/libchdr/deps/lzma-25.01/LICENSE;md5=3d1ec3e25748dcd6bbe8f0fb938a4fcf \
+                    file://deps/minizip/LICENSE;md5=3b64f9defa09db5b9646e20f4f431b25 \
+                    file://deps/rcheevos/LICENSE;md5=466b936a0a89a7677882b9a92c189c2f"
 
 SRC_URI = "gitsm://github.com/gurubook/retrorun;protocol=https;branch=picocalc"
 
@@ -37,7 +25,6 @@ DEPENDS = " \
     libsdl2 \
     libpng \
 	curl \
-	alsa-lib \
 "
 
 inherit pkgconfig
@@ -65,10 +52,9 @@ do_install () {
 
 FILES:${PN} = "${bindir}/retrorun-sdl2-picocalc"
 
-# alsa-lib is not linked by the binary: this SDL build uses
-# SDL_ALSA_SHARED, so the audio backend is loaded dynamically by SDL and
-# shlibdeps cannot see it (the launcher also forces SDL_AUDIODRIVER=alsa
-# and picoarch quits if audio init fails).
+# alsa-lib is not linked by the binary: this SDL build uses SDL_ALSA_SHARED,
+# so the audio backend is loaded dynamically by SDL and shlibdeps cannot see
+# it.
 RDEPENDS:${PN} = " \
     libpng \
     alsa-lib \
