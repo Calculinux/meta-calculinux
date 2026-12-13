@@ -24,7 +24,7 @@ LIC_FILES_CHKSUM = "file://LICENSE;md5=3cb79dafc1fb222af3f1c5e010bdc39a \
 					file://deps/minizip/LICENSE;md5=3b64f9defa09db5b9646e20f4f431b25 \
 					file://deps/rcheevos/LICENSE;md5=466b936a0a89a7677882b9a92c189c2f"
 
-SRC_URI = "gitsm://github.com/gurubook/retrorun;protocol=https;branch=try-focus-mode"
+SRC_URI = "gitsm://github.com/gurubook/retrorun;protocol=https;branch=picocalc"
 
 # Modify these as desired
 PV = "1.1+git"
