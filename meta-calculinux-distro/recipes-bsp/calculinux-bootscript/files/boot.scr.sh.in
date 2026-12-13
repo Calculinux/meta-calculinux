@@ -14,8 +14,15 @@ setenv rauc_slot;
 # gating it would exhaust the counter after one boot and reset-loop forever.
 # Only a two-slot order uses the counters.
 setenv boot_slots 0;
+setenv boot_has_slot 0;
 for BOOT_SLOT in ${{BOOT_ORDER}}; do
     setexpr boot_slots ${{boot_slots}} + 1;
+    if test "x${{BOOT_SLOT}}" = "xA"; then
+        setenv boot_has_slot 1;
+    fi;
+    if test "x${{BOOT_SLOT}}" = "xB"; then
+        setenv boot_has_slot 1;
+    fi;
 done;
 
 # RAUC bootchooser semantics: walk BOOT_ORDER in preference order and take the
@@ -55,7 +62,11 @@ else
     echo "No valid slot found, resetting tries to 1";
     setenv BOOT_A_LEFT 1;
     setenv BOOT_B_LEFT 1;
-    setenv BOOT_ORDER "A";
+    # Keep a usable two-slot order so both slots are retried. Only fall back
+    # to A when the order contains no slot we know how to boot.
+    if test 0x${{boot_has_slot}} -eq 0; then
+        setenv BOOT_ORDER "A";
+    fi;
     # The reset must persist the refreshed counters: do_reset() reboots
     # immediately, so without saveenv the saved env still has both at 0 and
     # every boot lands in this branch again.
