@@ -22,6 +22,16 @@ Enables the Maxim DS3231 Real-Time Clock on I2C bus 2.
 
 Reduces the I2C2 bus clock from 400 kHz to 100 kHz.
 
+### Bitbanged I2C on GP4/GP5
+
+**File**: `bitbang-i2c-gp45.dtbo`
+
+Adds an independent `i2c-gpio` bitbang bus on the PicoCalc side header:
+GP4 = SCL, GP5 = SDA (Lyra RMIO0/RMIO1, RK3506 GPIO0_A0/GPIO0_A1).
+Registers as `/dev/i2c-4` at ~100 kHz. External 4.7k–10k pull-ups to
+3V3 recommended. FIT-at-boot only: the overlay adds a new pinctrl
+group, so a ConfigFS apply leaves the pins unconfigured.
+
 ### PCM5102A I2S DAC Module
 
 **File**: `pcm5102a-i2s.dtbo`  
