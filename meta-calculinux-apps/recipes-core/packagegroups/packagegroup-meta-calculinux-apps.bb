@@ -115,6 +115,8 @@ RDEPENDS:${PN} = " \
     snes9x-libretro \
     socat \
     sox \
+    spidev-test \
+    spitools \
     sshfs-fuse \
     strace \
     sysstat \
