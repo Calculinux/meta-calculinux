@@ -13,7 +13,7 @@ SECTION = "console/network"
 # the distributed binary carries those terms too.
 LICENSE = "GPL-3.0-only & (AFL-2.1 | GPL-2.0-or-later)"
 LIC_FILES_CHKSUM = "file://LICENSE;md5=1ebbd3e34237af26da5dc08a4e440464 \
-                    file://${WORKDIR}/dbus-COPYING;md5=6423dcd74d7be9715b0db247fd889da3"
+                    file://${UNPACKDIR}/dbus-COPYING;md5=6423dcd74d7be9715b0db247fd889da3"
 
 FILESEXTRAPATHS:prepend := "${THISDIR}/files:"
 
@@ -22,6 +22,7 @@ SRC_URI = "git://github.com/pythops/bluetui.git;protocol=https;branch=master \
            file://dbus-COPYING \
           "
 SRCREV = "e4d30d3396953dc512cf8c593f16a4dc7d0c5d79"
+PV = "0.8.2"
 
 S = "${WORKDIR}/git"
 
