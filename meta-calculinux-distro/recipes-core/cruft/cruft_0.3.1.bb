@@ -171,7 +171,17 @@ esac
 # The rewritten wiring only takes effect once systemd re-reads it. At image
 # build time $D is set and there is no running systemd.
 if [ -z "$D" ] && [ -d /run/systemd/system ]; then
-    rm -rf /run/systemd/generator/cruft@.service.d
+    # The retired generator wrote five entries into the normal generator
+    # directory; normal-dir output outranks vendor units, so remove the
+    # whole set (not just cruft@.service.d) before reloading.
+    rm -rf /run/systemd/generator/cruft@.service.d \
+           /run/systemd/generator/autovt@.service.d
+    rm -f /run/systemd/generator/autovt@.service \
+          /run/systemd/generator/getty.target.wants/cruft@tty*.service
+    # shellcheck disable=SC2086
+    for n in $CONSOLE_TTYS; do
+        rm -f /run/systemd/generator/getty@tty${n}.service
+    done
     systemctl daemon-reload || true
 fi
 }
@@ -194,7 +204,17 @@ for n in $CONSOLE_TTYS; do
 done
 rm -f $D${systemd_unitdir}/system-generators/cruft-generator
 if [ -z "$D" ] && [ -d /run/systemd/system ]; then
-    rm -rf /run/systemd/generator/cruft@.service.d
+    # The retired generator wrote five entries into the normal generator
+    # directory; normal-dir output outranks vendor units, so remove the
+    # whole set (not just cruft@.service.d) before reloading.
+    rm -rf /run/systemd/generator/cruft@.service.d \
+           /run/systemd/generator/autovt@.service.d
+    rm -f /run/systemd/generator/autovt@.service \
+          /run/systemd/generator/getty.target.wants/cruft@tty*.service
+    # shellcheck disable=SC2086
+    for n in $CONSOLE_TTYS; do
+        rm -f /run/systemd/generator/getty@tty${n}.service
+    done
     systemctl daemon-reload || true
 fi
 }
