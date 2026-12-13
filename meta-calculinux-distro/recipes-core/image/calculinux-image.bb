@@ -49,6 +49,7 @@ IMAGE_INSTALL += " \
     groff \
     htop \
     i2c-tools \
+    inetutils-telnet \
     iw \
     iwd \
     kmsgrab \
