@@ -14,10 +14,11 @@ DEPENDS = "libarchive zstd"
 # field.
 PE = "1"
 
-# Calculinux fork of opkg 0.9.1 with image status file support and query
+# Calculinux fork of opkg with image status file support and query
 # filtering. Already includes upstream config.h.in typo and cmake ACL/XATTR
 # fixes. Adds `opkg restore`, a durable removal journal for image-only
-# packages, and install-time restoration of whiteout-hidden image packages.
+# packages, install-time restoration of whiteout-hidden image packages, and
+# 0.9.3's restoration of the update-alternatives link and database entry.
 # The version is declared in the fork itself (CMake project VERSION); keep
 # the recipe name in sync with the fork release so feed clients take each
 # release as a normal upgrade - opkg is the one package that updates itself.
@@ -27,7 +28,7 @@ SRC_URI = "git://github.com/Calculinux/opkg.git;protocol=https;branch=master \
            file://run-ptest \
            "
 
-SRCREV = "dbbe85357e2b3aa1133548b49a604375a79aa124"
+SRCREV = "74226409e3e719e46280eba05df0fa61f3782765"
 S = "${WORKDIR}/git"
 
 # This needs to be before ptest inherit, otherwise all ptest files end packaged
