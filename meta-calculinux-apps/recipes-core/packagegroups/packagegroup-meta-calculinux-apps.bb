@@ -83,6 +83,7 @@ RDEPENDS:${PN} = " \
     meson \
     minicom \
     mosh \
+    mosh-server \
     mpg123 \
     nano \
     nfs-utils \
