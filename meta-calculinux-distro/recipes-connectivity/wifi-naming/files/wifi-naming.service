@@ -1,0 +1,12 @@
+[Unit]
+Description=Keep the USB WiFi interface named wlan0
+After=systemd-udevd.service
+Before=iwd.service
+ConditionPathExists=/sys/class/net
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/wifi-naming/wifi-naming.sh
+
+[Install]
+WantedBy=multi-user.target
