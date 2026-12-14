@@ -37,7 +37,10 @@ moving the unversioned "latest" pointers. Any other tag is **stable**: it also
 replaces the unversioned RAUC bundle, WIC image and SDK names that devices and
 docs resolve as "latest".
 
-Because a stable tag overwrites those pointers, validate with an RC first.
+Because a stable tag overwrites those pointers, validate with a prerelease
+first. The `1.0.0` line uses a beta ladder: `v1.0.0-beta1`, `v1.0.0-beta2`, ...
+until field testing stops finding defects, then `v1.0.0-rc1`, and `v1.0.0`
+only after the release candidate has been validated.
 
 ## Channels and paths
 
@@ -62,7 +65,7 @@ Pull requests publish a bundle and WIC to `update|image/<feed>/pr/` and the
 packages they built to `ipk/<feed>/testing/`; both are removed when the PR
 closes.
 
-## Cutting a release candidate
+## Cutting a prerelease (beta or rc)
 
 1. **Start from `main`, up to date, with green CI.** Check the latest
    `Build Calculinux` and `QEMU Boot Test and Emulator` runs on `main`.
@@ -72,7 +75,7 @@ closes.
 
    ```bash
    cd meta-calculinux
-   make release TAG=v1.0.0-rc1
+   make release TAG=v1.0.0-beta1
    ```
 
    `make release` requires `gh`, refuses to run off `main`, runs
@@ -122,8 +125,9 @@ Manual on a PicoCalc:
 
 ## Cutting the stable release
 
-1. Merge the fixes found during RC validation; re-run an RC if the image
-   changed materially.
+1. Merge the fixes found during prerelease validation; re-run a prerelease
+   (`beta<N+1>`, or `rc1` once the betas are clean) if the image changed
+   materially.
 2. From `main`:
 
    ```bash
