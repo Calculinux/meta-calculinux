@@ -90,7 +90,7 @@ Writing the dtbo applies the overlay. ConfigFS apply does not persist.
 
 ## Creating New Overlays
 
-Add `*-overlay.dts` under `devicetree-overlays/`, `overlays/`, or `luckfox-lyra/overlays/` in [picocalc-drivers](https://github.com/Calculinux/picocalc-drivers). Put new label references in `overlays/overlay-symbols.txt`. Bump `SRCREV` in `picocalc-drivers-source.inc`. `picocalc-dt-overlays` builds all of them.
+Add `*-overlay.dts` under `devicetree-overlays/`, `overlays/`, or `luckfox-lyra/overlays/` in [picocalc-drivers](https://github.com/Calculinux/picocalc-drivers). Put new label references in `overlays/overlay-symbols.txt`. Bump `SRCREV` in `picocalc-drivers-source.inc`, and bump `PICOCALC_DRIVERS_BASE_VERSION` in the same file: `opkg` compares versions as strings, and a new `SRCREV` does not necessarily sort above the old one, so the device would keep the old driver package. `picocalc-dt-overlays` builds all of them.
 
 ## Kernel Support
 
