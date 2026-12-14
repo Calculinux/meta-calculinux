@@ -1,0 +1,22 @@
+BaseURL = "http://susonic.myserver.com"
+Username = "admin"
+Password = "admin"
+HideAlbumArt = false
+
+[Colors]
+PrimitiveBackground = ""
+ContrastBackground = ""
+MoreContrastBackground = ""
+Border = ""
+Title = ""
+Graphics = ""
+PrimaryText = ""
+SecondaryText = ""
+TertiaryText = ""
+InverseText = ""
+ContrastSecondaryText = ""
+
+Artist = ""
+Album = ""
+BindingKey = ""
+BindingDescription = ""

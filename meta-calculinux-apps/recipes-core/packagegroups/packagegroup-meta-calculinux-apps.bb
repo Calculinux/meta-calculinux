@@ -124,6 +124,7 @@ RDEPENDS:${PN} = " \
     strace \
     sysstat \
     tcpdump \
+    termsonic \
     tic-80 \
     tmux \
     tree \
