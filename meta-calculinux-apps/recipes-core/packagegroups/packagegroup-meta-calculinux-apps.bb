@@ -72,6 +72,7 @@ RDEPENDS:${PN} = " \
     python3-wik \
     reddit-tui \
     retro8-libretro \
+    retrorun \
     rpcbind \
     rsync \
     screen \
