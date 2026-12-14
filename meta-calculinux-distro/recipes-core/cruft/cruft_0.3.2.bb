@@ -13,18 +13,18 @@ HOMEPAGE = "https://github.com/Calculinux/cruft"
 LICENSE = "MIT"
 LIC_FILES_CHKSUM = "file://LICENSE;md5=0a1f0030369f9d1f26870e0bfc24c47b"
 
-# Pinned to the v0.3.1 release tag (the stacked PR chain cruft
-# #4/#5/#6/#10/#11/#14, merged to main). The tag stays valid across
+# Pinned to the v0.3.2 release tag (cruft #16: status-bar clock reloads
+# the time zone when /etc/localtime changes). The tag stays valid across
 # branch turnover, unlike a branch= fetch, so SRCREV is the tag's pinned
 # commit.
-SRC_URI = "git://github.com/Calculinux/cruft.git;protocol=https;tag=v0.3.1;nobranch=1 \
+SRC_URI = "git://github.com/Calculinux/cruft.git;protocol=https;tag=v0.3.2;nobranch=1 \
            file://cruft@.service \
            file://cruft-budget-check.sh \
            file://console.default \
            file://cruft.conf \
            file://console-mode \
            "
-SRCREV = "c1dc8bf3950d0738a002973e5a1e13c65271ebb0"
+SRCREV = "aad1c9d4ba75c84a2c37d2fc0c91f97088afd529"
 
 S = "${WORKDIR}/git"
 
