@@ -12,8 +12,11 @@ LIC_FILES_CHKSUM = "file://src/${GO_IMPORT}/LICENSE;md5=5b4473596678d62d9d830962
 inherit go-mod
 
 # Playback path is faiface/beep -> hajimehoshi/oto; oto's Linux driver is
-# cgo against ALSA (see README "Linux notes").
-DEPENDS += "alsa-lib"
+# cgo against ALSA (see README "Linux notes"), and its #cgo directives run
+# pkg-config for the alsa flags - go dies with "pkg-config: executable file
+# not found in $PATH" without pkgconfig-native on PATH (bitbake.conf exports
+# the PKG_CONFIG_* sysroot wiring for us).
+DEPENDS += "alsa-lib pkgconfig-native"
 
 # Clone into a path matching the go.mod module (git.sixfoisneuf.fr/termsonic).
 # GitHub archive tarballs QA-rejected patterns do not apply; this is plain git.
