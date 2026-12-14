@@ -6,7 +6,11 @@ validates checksums, and launches installs via rauc."
 LICENSE = "GPL-3.0-only"
 LIC_FILES_CHKSUM = "file://LICENSE;md5=1ebbd3e34237af26da5dc08a4e440464"
 
-SRC_URI = "git://github.com/Calculinux/calculinux-update.git;nobranch=1;protocol=https"
+FILESEXTRAPATHS:prepend := "${THISDIR}/files:"
+
+SRC_URI = "git://github.com/Calculinux/calculinux-update.git;nobranch=1;protocol=https \
+           file://align-update-config.py \
+          "
 SRCREV = "f7c5ee98ede1c52f14bb11ca1683ab7b4b8230d6"
 
 # The +git${SRCPV} component is a hash, not an ordered version: under opkg's
@@ -71,6 +75,24 @@ install_default_config() {
     install -m 0644 ${S}/config/calculinux-update.toml ${D}${sysconfdir}/calculinux-update/calculinux-update.toml
 }
 
+# The upstream config is a template: luckfox-lyra, walnascar, Release enabled.
+# An image built for another machine, codename or feed must not ship that, or
+# cup looks for bundles that do not exist - and on a continuous image the
+# package feed and the bundle channel would disagree out of the box (which the
+# pico-config Feeds menu then reports as a mismatch).
+align_update_config() {
+    channel=""
+    case "${CALCULINUX_FEED_SUBFOLDER}" in
+        release)    channel="release" ;;
+        continuous) channel="continuous" ;;
+        testing)    channel="pr" ;;
+    esac
+    ${STAGING_BINDIR_NATIVE}/python3-native/python3 \
+        ${UNPACKDIR}/align-update-config.py \
+        ${D}${sysconfdir}/calculinux-update/calculinux-update.toml \
+        "${DISTRO_CODENAME}" "${channel}" "${MACHINE}" "${PACKAGE_FEED_URIS}"
+}
+
 install_state_dirs() {
     install -d ${D}${localstatedir}/cache/calculinux-update/prefetch
     install -d ${D}${localstatedir}/lib/calculinux-update
@@ -96,6 +118,7 @@ do_install() {
     install_python_package
     install_entrypoint
     install_default_config
+    align_update_config
     install_state_dirs
     install_man_page
     install_service
