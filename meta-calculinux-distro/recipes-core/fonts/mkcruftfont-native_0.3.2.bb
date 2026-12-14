@@ -6,11 +6,11 @@ HOMEPAGE = "https://github.com/Calculinux/cruft"
 LICENSE = "MIT"
 LIC_FILES_CHKSUM = "file://LICENSE;md5=0a1f0030369f9d1f26870e0bfc24c47b"
 
-# Tracks the v0.3.1 tag alongside
-# recipes-core/cruft/cruft_0.3.1.bb (same upstream revision; move
+# Tracks the v0.3.2 tag alongside
+# recipes-core/cruft/cruft_0.3.2.bb (same upstream revision; move
 # both to the next tag together).
-SRC_URI = "git://github.com/Calculinux/cruft.git;protocol=https;tag=v0.3.1;nobranch=1"
-SRCREV = "c1dc8bf3950d0738a002973e5a1e13c65271ebb0"
+SRC_URI = "git://github.com/Calculinux/cruft.git;protocol=https;tag=v0.3.2;nobranch=1"
+SRCREV = "aad1c9d4ba75c84a2c37d2fc0c91f97088afd529"
 
 S = "${WORKDIR}/git"
 
