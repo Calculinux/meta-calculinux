@@ -9,7 +9,7 @@ LICENSE = "MIT"
 LIC_FILES_CHKSUM = "file://LICENSE;md5=0c1ca00017fe02adea99b8b709ff179b"
 
 SRC_URI = "git://github.com/Calculinux/calculinux-config.git;protocol=https;branch=main"
-SRCREV = "1f8e792924bb0e2be026a56666aac06c884d5231"
+SRCREV = "608723033b2c3dd649200cd2eb693eda76d979b8"
 PV = "1.0+git${SRCPV}"
 
 S = "${WORKDIR}/git"
