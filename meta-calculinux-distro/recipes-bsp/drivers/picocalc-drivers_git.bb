@@ -3,7 +3,7 @@ DESCRIPTION = "Complete set of kernel drivers for PicoCalc including MFD, LCD, k
 LICENSE = "GPL-2.0-only"
 LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/GPL-2.0-only;md5=801f80980d171dd6425610833a22dbe6"
 
-PR = "r0"
+PR = "r1"
 
 require picocalc-drivers-source.inc
 
@@ -31,6 +31,17 @@ PICOCALC_ALL_MODULE_VIRTUALS = "${PICOCALC_MODULE_VIRTUALS_MFD} ${PICOCALC_MODUL
 ####### Build with Github source repo
 inherit module
 #######
+
+# The modules are installed under /lib/modules/${KERNEL_VERSION}/extra and
+# are only loadable by that exact kernel generation. Keep KERNEL_VERSION in
+# the package version so a kernel PR bump produces a new package version for
+# opkg/RAUC to install; otherwise the old package stays "newest" and the
+# device keeps modules for the previous kernel (display/keyboard/audio
+# silently stop working). Deliberately no "+" in PKGV: package_setup_pkgv()
+# appends the SRCREV to a PKGV that contains one, which would fuse the
+# revision into the kernel suffix. Bump PICOCALC_DRIVERS_BASE_VERSION in
+# picocalc-drivers-source.inc when the SRCREV moves.
+PKGV = "${PICOCALC_DRIVERS_BASE_VERSION}-${KERNEL_VERSION}"
 
 # Skip QA checks that are problematic for all kernel modules
 INSANE_SKIP:${PN} += "buildpaths debug-files"
