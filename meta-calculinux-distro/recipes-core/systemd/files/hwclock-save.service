@@ -14,7 +14,9 @@ Type=oneshot
 # drift-correction file is not used by anything else here. --utc matches
 # timedatectl's "RTC in local TZ: no".
 ExecStart=/usr/sbin/hwclock --systohc --utc --noadjfile
-RemainAfterExit=yes
+# No RemainAfterExit: the timer uses OnUnitActiveSec, which does not fire again
+# while the unit is still active, so staying active after the first run would
+# silently disable the daily save.
 
 [Install]
 WantedBy=shutdown.target
