@@ -19,6 +19,8 @@ Checks, in order:
      already carries the user overlays (issue #239).
   6. rauc mark-active switches BOOT_ORDER to B and the next boot runs
      slot B (via U-Boot's by-PARTLABEL bootcmd).
+  7. A space-separated BOOT_ORDER ("A B") whose first slot is exhausted
+     still boots the second slot and is not rewritten (issue #170).
 """
 
 import argparse
@@ -113,6 +115,21 @@ def main():
             check("booted RAUC slot B", "rauc.slot=B" in out, out)
             rc, out = run("rauc status")
             check("rauc reports slot B booted", rc == 0 and "rootfs.1 (B)" in out, out)
+
+            step("space-separated BOOT_ORDER: 'A B' with A exhausted boots B")
+            rc, out = run(
+                "fw_setenv BOOT_ORDER 'A B' && "
+                "fw_setenv BOOT_A_LEFT 0 && fw_setenv BOOT_B_LEFT 1")
+            check("set BOOT_ORDER='A B' with A exhausted", rc == 0, out)
+            run("sync")
+            con.send("reboot")
+            con.expect(r"Found valid slot B", 300)
+            check("U-Boot parsed 'A B' and chose slot B", True)
+            login()
+            rc, out = run("fw_printenv BOOT_ORDER")
+            check("BOOT_ORDER was not collapsed to 'B'", "BOOT_ORDER=A B" in out, out)
+            rc, out = run("cat /proc/cmdline")
+            check("still booted RAUC slot B after 'A B'", "rauc.slot=B" in out, out)
             con.send("poweroff")
         except TimeoutError as e:
             check("boot sequence", False, str(e))
