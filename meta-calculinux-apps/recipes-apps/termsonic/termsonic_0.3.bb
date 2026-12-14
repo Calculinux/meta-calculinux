@@ -34,6 +34,12 @@ S = "${WORKDIR}/git"
 # go.mod declares module git.sixfoisneuf.fr/termsonic
 GO_IMPORT = "git.sixfoisneuf.fr/termsonic"
 
+# go-mod fetches the Go modules from GOPROXY during do_compile. bitbake runs
+# do_compile without network where it can isolate the task (e.g. a local
+# rootless kas-container), and the build then fails with "network is
+# unreachable"; declare the access instead of relying on the isolation failing.
+do_compile[network] = "1"
+
 # The config holds server credentials, so ship only an example; users copy it
 # to ~/.config/termsonic.toml (same policy as stmps).
 do_install:append() {
