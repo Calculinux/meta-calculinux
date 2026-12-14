@@ -6,11 +6,11 @@ LICENSE = "GPL-2.0-only"
 # 6.1-r0 and opkg sees a rebuilt kernel as already installed.
 #
 # PR is also stamped into the kernel version string: LINUX_VERSION_EXTENSION
-# ("...-standard") gains the "-r5" suffix, so `uname -r`, the /lib/modules
+# ("...-standard") gains the "-r6" suffix, so `uname -r`, the /lib/modules
 # directory and the kernel package names all carry the kernel generation
-# (6.1.99-rockchip-standard-r5). A boot kernel and a module set from different
+# (6.1.99-rockchip-standard-r6). A boot kernel and a module set from different
 # generations no longer masquerade as interchangeable.
-PR = "r5"
+PR = "r6"
 LINUX_VERSION_EXTENSION .= "-${PR}"
 
 SRCREV = "cba70010f688abfb03ab4fad951f08dd188bc3f2"

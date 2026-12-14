@@ -54,6 +54,7 @@ local_conf_header:
       linux-firmware-ath9k \
       linux-firmware-ath6k \
       linux-firmware-ralink \
+      linux-firmware-carl9170 \
       linux-firmware-mt7601u \
       linux-firmware-mt7650 \
       linux-firmware-mt76x2 \
