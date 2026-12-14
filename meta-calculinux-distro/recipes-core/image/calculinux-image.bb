@@ -154,8 +154,16 @@ calculinux_create_version_manifest() {
         echo "PYTHON_VERSION=\"${python_version}\""
         echo "FEED_BASE_URL=\"${PACKAGE_FEED_URIS}\""
         echo "FEED_PATH=\"${PACKAGE_FEED_BASE_PATHS}\""
-        # SOURCE_DATE_EPOCH keeps the rootfs bit-identical across rebuilds.
-        build_ts="$(date -u -d "@${SOURCE_DATE_EPOCH}" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null \
+        # The layer commit's date (CALCULINUX_BUILD_EPOCH): reproducible per
+        # commit, unlike SOURCE_DATE_EPOCH here, which for this recipe is the
+        # fixed 2011 fallback because it has no do_unpack. That fallback cannot
+        # order two builds, so say so loudly rather than shipping 2011.
+        case "${CALCULINUX_BUILD_EPOCH}" in
+            ""|1302044400)
+                bbwarn "BUILD_TIMESTAMP fell back to SOURCE_DATE_EPOCH (2011): the layer commit date was unavailable, so this image cannot be ordered against a tailable CALCULINUX_MIN_VERSION"
+                ;;
+        esac
+        build_ts="$(date -u -d "@${CALCULINUX_BUILD_EPOCH}" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null \
             || date -u +%Y-%m-%dT%H:%M:%SZ)"
         echo "BUILD_TIMESTAMP=\"${build_ts}\""
     } > "${manifest_file}"

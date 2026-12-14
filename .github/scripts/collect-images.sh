@@ -46,6 +46,34 @@ find "$DEPLOY_DIR" -name "*.manifest" -o -name "*.testdata.json" | \
     xargs -I {} cp {} "$ARTIFACTS_DIR/" || true
 cp "$DEPLOY_DIR/version-manifest.env" "$ARTIFACTS_DIR/" 2>/dev/null || true
 
+# BUILD_TIMESTAMP is the only value that can order two builds of the same
+# CALCULINUX_VERSION, so a placeholder (the SOURCE_DATE_EPOCH fallback,
+# 2011-04-05) must never reach a published image or a mirror index. The image
+# recipe warns when it falls back; this is the hard stop.
+if [ -f "$ARTIFACTS_DIR/version-manifest.env" ]; then
+    build_ts=$(sed -n 's/^BUILD_TIMESTAMP="\(.*\)"$/\1/p' "$ARTIFACTS_DIR/version-manifest.env")
+    case "$build_ts" in
+        20[0-9][0-9]-*)
+            year=${build_ts%%-*}
+            if [ "$year" -lt 2024 ]; then
+                echo "ERROR: version-manifest.env carries BUILD_TIMESTAMP='$build_ts'." >&2
+                echo "That is the SOURCE_DATE_EPOCH fallback, not the layer commit date:" >&2
+                echo "CALCULINUX_BUILD_EPOCH could not read git from CALCULINUX_LAYER_TOPDIR." >&2
+                echo "A tailable CALCULINUX_MIN_VERSION cannot order this image. Fix the" >&2
+                echo "checkout (or the variable), then rebuild." >&2
+                exit 1
+            fi
+            ;;
+        "")
+            echo "WARNING: version-manifest.env has no BUILD_TIMESTAMP" >&2
+            ;;
+        *)
+            echo "ERROR: unparseable BUILD_TIMESTAMP='$build_ts' in version-manifest.env" >&2
+            exit 1
+            ;;
+    esac
+fi
+
 # List what we collected
 echo ""
 echo "Collected artifacts:"
