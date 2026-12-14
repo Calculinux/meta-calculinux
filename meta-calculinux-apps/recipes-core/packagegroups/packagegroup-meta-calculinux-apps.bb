@@ -14,8 +14,14 @@ PACKAGES = "${PN}"
 # These will be built as IPKs and made available in the package feed
 # Optional / large packages stay in this group so CI publishes IPKs to the
 # feed (opkg install …) without putting them in calculinux-image.
+#
+# The curated set below is documented per category in
+# docs/user-guide/packages.md (website repo). Packages that the image already
+# ships through packagegroup-calculinux-base-utils or IMAGE_INSTALL are not
+# repeated here.
 RDEPENDS:${PN} = " \
     amfora \
+    atftp \
     autoconf \
     automake \
     avahi-daemon \
@@ -26,41 +32,69 @@ RDEPENDS:${PN} = " \
     bluez-alsa \
     bluez5 \
     bluetui \
+    bmon \
     bombadillo \
     circumflex \
+    cmake \
+    cmatrix \
     cmus \
     criu \
+    cryptsetup \
+    dfu-util \
     diffutils \
+    dnsmasq \
     dosbox-x \
     emacs-full \
+    ethtool \
     fceumm-libretro \
     file \
+    flashrom \
     flex \
+    fping \
     frodo-libretro \
     gambatte-libretro \
     gdb \
+    gdbserver \
     gemini-cli \
     gettext \
     glkcli \
     glkterm \
     gpm \
+    hexedit \
+    iftop \
+    inetutils-tftp \
     iotop \
+    iperf3 \
+    irssi \
     jq \
     kiwix-tools \
     kmsgrab \
+    libgpiod-cli \
     libtool \
+    lmsensors-sensors \
     lsof \
+    ltrace \
+    lua \
     m4 \
     mame2003-plus-libretro \
     mc \
     meshtastic-cli \
     meshtasticd \
+    meson \
+    minicom \
+    mosh \
+    mpg123 \
     nano \
+    nfs-utils \
+    ninja \
     nmap \
     notcurses \
     notcurses-demos \
-    nfs-utils \
     ntp \
+    nvme-cli \
+    openocd \
+    openvpn \
+    parted \
     patch \
     patchelf \
     pcsx-rearmed-libretro \
@@ -68,6 +102,7 @@ RDEPENDS:${PN} = " \
     picocalc-kbd-test \
     picodrive-libretro \
     python3 \
+    python3-binwalk \
     python3-pip \
     python3-wik \
     reddit-tui \
@@ -77,7 +112,14 @@ RDEPENDS:${PN} = " \
     rsync \
     screen \
     sdl2-test \
+    ser2net \
+    smartmontools \
     snes9x-libretro \
+    socat \
+    sox \
+    spidev-test \
+    spitools \
+    sshfs-fuse \
     strace \
     sysstat \
     tcpdump \
@@ -88,6 +130,9 @@ RDEPENDS:${PN} = " \
     valgrind \
     vice-libretro \
     vim \
+    wavemon \
+    wireguard-tools \
     x48ng \
     zerotier-one \
+    zstd \
 "
