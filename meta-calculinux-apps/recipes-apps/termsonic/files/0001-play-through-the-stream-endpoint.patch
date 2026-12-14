@@ -1,27 +1,31 @@
-From 17e382539e37618acf8da3654b869fe4e48708dd Mon Sep 17 00:00:00 2001
+From 723219e9219d775d878b42135192c43d2ec1ae9f Mon Sep 17 00:00:00 2001
 From: Calculinux <noreply@calculinux.org>
 Date: Mon, 14 Dec 2026 17:35:32 -0500
-Subject: [PATCH] Play through the stream endpoint so server-side transcoding
- applies
+Subject: [PATCH] Play through the stream endpoint and decode the reply as a
+ plain stream
 
-termsonic fetches tracks from the download endpoint, which returns the
-original file, and picks the decoder by the file's extension. A server
-cannot then transcode for this client: Navidrome applies a player's
-transcoding setting to the stream endpoint (and to downloads only with
-AutoTranscodeDownload), and its track paths keep the original extension,
-so an MP3 transcode of a FLAC file would be handed to the FLAC decoder.
-On small ARM boards that matters: high-resolution FLAC decodes slower
-than real time on a Cortex-A7, so playback drops out.
+termsonic fetches tracks from the download endpoint, wraps the reply in
+a seekable HTTP reader and picks the decoder by the file's extension.
 
-Fetch tracks from the stream endpoint without asking for a format, so the
-server's transcoding settings for this client apply, and choose the
-decoder by the reply's Content-Type, falling back to the extension.
+That causes two problems. The FLAC decoder reads a seekable source
+unbuffered (flac.NewSeek), so every small read of the bit reader goes
+through the HTTPS response: on a Cortex-A7 a 24-bit/96 kHz FLAC track
+then decodes slower than real time and playback drops out every second
+or so; through flac.New's buffered reader it plays at about 76% of one
+core. And a server cannot transcode for this client: Navidrome applies a
+player's transcoding setting to the stream endpoint (and to downloads
+only with AutoTranscodeDownload), and its track paths keep the original
+extension, so an MP3 transcode of a FLAC file would be handed to the
+FLAC decoder.
 
-A transcoded stream has no length and no range support, so the reply is
-read as a plain stream (go-mp3 fails on a reader that claims to seek but
-cannot). The progress bar takes the track length from the server's
-metadata when the decoder cannot tell it, and the reply is closed when
-decoding fails.
+Fetch tracks from the stream endpoint without asking for a format, so
+the server's transcoding settings for this client apply, return the
+reply as a plain (non-seekable) reader, and choose the decoder by the
+reply's Content-Type, falling back to the extension. go-mp3 would also
+fail on a reader that claims to seek but cannot, as a transcoded stream
+does. The progress bar takes the track length from the server's metadata
+when the decoder cannot tell it, and the reply is closed when decoding
+fails.
 
 Upstream-Status: Pending
 Signed-off-by: Calculinux <noreply@calculinux.org>
