@@ -66,7 +66,8 @@ closes.
 
 1. **Start from `main`, up to date, with green CI.** Check the latest
    `Build Calculinux` and `QEMU Boot Test and Emulator` runs on `main`.
-2. Confirm nothing release-blocking is open (see the release notes draft).
+2. Confirm nothing release-blocking is open (see the release notes draft,
+   `docs/RELEASE-NOTES-<version>.md`, and the blocker checklist issue).
 3. Tag and push:
 
    ```bash
