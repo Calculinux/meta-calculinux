@@ -79,6 +79,7 @@ IMAGE_INSTALL += " \
     sudo \
     systemd-analyze \
     default-merged-fit \
+    hwclock-save \
     merge-dt-overlays-boot \
     tmux \
     tree \

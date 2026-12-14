@@ -1,0 +1,11 @@
+[Unit]
+Description=Periodically save the system clock to the RTC
+
+[Timer]
+# Ten minutes after boot, then once a day. Avoids a calendar timer, which
+# would fire mid-boot on a device whose RTC was far off.
+OnBootSec=10min
+OnUnitActiveSec=1d
+
+[Install]
+WantedBy=timers.target

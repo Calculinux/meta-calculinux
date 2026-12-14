@@ -1,0 +1,20 @@
+[Unit]
+Description=Save the system clock to the RTC
+Documentation=man:hwclock(8)
+# Runs late in shutdown, after the clock has had every chance to be corrected,
+# and is also pulled in by hwclock-save.timer during normal operation.
+DefaultDependencies=no
+ConditionPathExists=/dev/rtc0
+After=systemd-timesyncd.service time-sync.target
+Before=shutdown.target
+
+[Service]
+Type=oneshot
+# --noadjfile: the root filesystem is read-only apart from the overlay, and the
+# drift-correction file is not used by anything else here. --utc matches
+# timedatectl's "RTC in local TZ: no".
+ExecStart=/usr/sbin/hwclock --systohc --utc --noadjfile
+RemainAfterExit=yes
+
+[Install]
+WantedBy=shutdown.target
