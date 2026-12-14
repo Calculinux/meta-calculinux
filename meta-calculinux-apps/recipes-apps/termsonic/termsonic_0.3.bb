@@ -23,6 +23,7 @@ DEPENDS += "alsa-lib pkgconfig-native"
 SRC_URI = "\
     git://${GO_IMPORT};destsuffix=git/src/${GO_IMPORT};nobranch=1;name=${BPN};protocol=https \
     file://termsonic.toml.example \
+    file://0001-play-through-the-stream-endpoint.patch;patchdir=src/${GO_IMPORT} \
 "
 
 # v0.3 (2026-04-05)
