@@ -9,6 +9,10 @@ LIC_FILES_CHKSUM = "file://src/${GO_IMPORT}/LICENSE.txt;md5=b023c325a5f9647a25b6
 
 inherit go-mod
 
+# go-mod fetches Go modules from GOPROXY during do_compile; allow network
+# access because bitbake isolates tasks that do not declare it.
+do_compile[network] = "1"
+
 SRC_URI = "\
     git://${GO_IMPORT};destsuffix=git/src/${GO_IMPORT};nobranch=1;name=${BPN};protocol=https \
 "

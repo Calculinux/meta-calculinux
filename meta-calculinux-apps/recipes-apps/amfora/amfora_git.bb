@@ -10,6 +10,10 @@ LIC_FILES_CHKSUM = "file://src/${GO_IMPORT}/LICENSE;md5=1ebbd3e34237af26da5dc08a
 
 inherit go-mod
 
+# go-mod fetches Go modules from GOPROXY during do_compile; allow network
+# access because bitbake isolates tasks that do not declare it.
+do_compile[network] = "1"
+
 # Clone into path matching go.mod module (github.com/makeworld-the-better-one/amfora)
 SRC_URI = "\
     git://github.com/makew0rld/amfora;destsuffix=git/src/github.com/makeworld-the-better-one/amfora;nobranch=1;name=${BPN};protocol=https \

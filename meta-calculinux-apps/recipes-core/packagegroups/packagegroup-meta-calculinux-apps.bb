@@ -42,6 +42,7 @@ RDEPENDS:${PN} = " \
     cryptsetup \
     dfu-util \
     diffutils \
+    discordo \
     dnsmasq \
     dosbox-x \
     emacs-full \
