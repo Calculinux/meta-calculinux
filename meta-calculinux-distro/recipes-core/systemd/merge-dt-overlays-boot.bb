@@ -26,6 +26,9 @@ SYSTEMD_AUTO_ENABLE = "enable"
 RDEPENDS:${PN} += "bash u-boot-tools dtc u-boot-fw-config default-merged-fit"
 CONFFILES:${PN} += "${sysconfdir}/device-tree-overlays.conf"
 
+# Overlays enabled by default for this board, matching default-merged-fit.
+DEFAULT_DT_OVERLAYS ??= ""
+
 do_install() {
     install -D -m 0644 ${S}/fit-stamp.sh ${D}${libdir}/systemd/fit-stamp.sh
     install -D -m 0755 ${S}/merge-dt-overlays-boot.sh ${D}${libdir}/systemd/merge-dt-overlays-boot.sh
@@ -33,6 +36,15 @@ do_install() {
     install -D -m 0644 ${S}/merge-dt-overlays-boot.path ${D}${systemd_system_unitdir}/merge-dt-overlays-boot.path
     install -D -m 0644 ${S}/clear-fit-rewritten.service ${D}${systemd_system_unitdir}/clear-fit-rewritten.service
     install -D -m 0644 ${S}/device-tree-overlays.conf ${D}${sysconfdir}/device-tree-overlays.conf
+    if [ -n "${DEFAULT_DT_OVERLAYS}" ]; then
+        {
+            echo ""
+            echo "# Enabled by default for this board:"
+            for overlay in ${DEFAULT_DT_OVERLAYS}; do
+                echo "$overlay"
+            done
+        } >> ${D}${sysconfdir}/device-tree-overlays.conf
+    fi
 }
 
 FILES:${PN} = " \
