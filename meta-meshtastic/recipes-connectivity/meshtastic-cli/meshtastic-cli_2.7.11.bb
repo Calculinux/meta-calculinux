@@ -4,9 +4,9 @@ HOMEPAGE = "https://meshtastic.org/"
 LICENSE = "GPL-3.0-only"
 LIC_FILES_CHKSUM = "file://LICENSE.md;md5=75d892af193fd5a298f724c4377d8f62"
 
-PV = "2.7.7"
+PV = "2.7.11"
 
-SRC_URI[sha256sum] = "6e2dc663e61841235966f04fe4c3257445e643f8dc7b8eaf7286c4b71a106511"
+SRC_URI[sha256sum] = "41a8c84b577daff173d36db9fdbc8bf2c7228b58e580474e9f53802ed8ea7d4a"
 
 PYPI_PACKAGE = "meshtastic"
 
@@ -14,11 +14,13 @@ inherit pypi python_poetry_core
 
 DEPENDS += " \
     python3-poetry-core-native \
-    python3-setuptools-scm-native \
 "
 
+# bleak is a non-optional upstream dependency (meshtastic/__main__.py
+# imports BLEInterface unconditionally), despite not being tagged as a CLI extra.
 RDEPENDS:${PN} += " \
     python3-argcomplete \
+    python3-bleak \
     python3-dotmap \
     python3-packaging \
     python3-print-color \

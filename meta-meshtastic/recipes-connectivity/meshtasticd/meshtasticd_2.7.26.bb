@@ -1,23 +1,28 @@
 SUMMARY = "Meshtastic native daemon built with PlatformIO"
 DESCRIPTION = "Meshtasticd provides a Linux-native gateway and service wrapper for Meshtastic nodes, built from the upstream Meshtastic firmware Portduino environment."
 HOMEPAGE = "https://meshtastic.org/docs/software/linux-native/"
+# Firmware is GPL-3.0-only; the platform-native package (fetched for seeding)
+# is Apache-2.0. Only the firmware LICENSE is checksummed: walnascar's
+# license.bbclass ignores LIC_FILES_CHKSUM parameters beyond
+# md5/beginline/endline and keys entries by basename, so the old recipe's
+# second "file://LICENSE;subdir=platform-native" entry resolved against the
+# firmware LICENSE too — it only passed because it carried the firmware's
+# md5, and with the correct (Apache) md5 it now fails QA. The generic
+# Apache-2.0 text ships from COMMON_LICENSE_DIR via the LICENSE field.
 LICENSE = "GPL-3.0-only & Apache-2.0"
-LIC_FILES_CHKSUM = " \
-    file://LICENSE;md5=8f0e2cd40e05189ec81232da84bd6e1a \
-    file://LICENSE;subdir=platform-native;md5=8f0e2cd40e05189ec81232da84bd6e1a \
-"
+LIC_FILES_CHKSUM = "file://LICENSE;md5=8f0e2cd40e05189ec81232da84bd6e1a"
 
-PV = "2.6.11"
+PV = "2.7.26"
 
 SRCREV_FORMAT = "meshtastic_platform"
-SRCREV_meshtastic = "60ec05e53693535aaf616162d4f970cfca6a5d58"
-SRCREV_platform = "622341c6de8a239704318b10c3dbb00c21a3eab3"
+# v2.7.26.54e0d8d tag on the firmware master branch (latest non-alpha release).
+SRCREV_meshtastic = "54e0d8d0ab2ff56b3a9ce967e53f79e49af560fb"
+# Commit pinned by upstream in variants/native/portduino.ini (platform-native v1.2.1).
+SRCREV_platform = "61067ac3774e4fe27aa9762c72cebea507f116c8"
 
 SRC_URI = " \
-    git://github.com/meshtastic/firmware.git;branch=develop;protocol=https;submodules=1;name=meshtastic \
+    git://github.com/meshtastic/firmware.git;branch=master;protocol=https;submodules=1;name=meshtastic \
     git://github.com/meshtastic/platform-native.git;branch=develop;protocol=https;destsuffix=platform-native;name=platform \
-    file://002-remove-host-include.patch \
-    file://003-portduino-buildroot-board.patch \
     file://004-platformio-link-group.patch \
     file://meshtasticd.service \
     file://meshtasticd.avahi.xml \
@@ -40,7 +45,9 @@ INSANE_SKIP:${PN}-dbg += "buildpaths"
 
 PACKAGECONFIG ??= ""
 PACKAGECONFIG[avahi] = "",,"avahi"
-PACKAGECONFIG[web] = "",,"libulfius liborcania libyder openssl gnutls"
+# No 'web' option: the upstream web interface needs libulfius/liborcania/
+# libyder, which no enabled layer provides; the code's __has_include(<ulfius.h>)
+# guard is never satisfied, so it never compiles in this stack.
 
 DEPENDS += " \
     argp-standalone \
@@ -90,9 +97,17 @@ do_compile() {
     export PLATFORMIO_SETTING_ENABLE_TELEMETRY="no"
     export PLATFORMIO_DISABLE_PROGRESSBAR=1
 
-    rm -rf ${PLATFORMIO_PLATFORMS_DIR}/platform-native
-    install -d ${PLATFORMIO_PLATFORMS_DIR}/platform-native
-    cp -r ${WORKDIR}/sources-unpack/platform-native/* ${PLATFORMIO_PLATFORMS_DIR}/platform-native/
+    # Pre-seed the platform-native package so PlatformIO does not re-download
+    # the zip URL pinned in variants/native/portduino.ini. PlatformIO only
+    # accepts the checkout when a .piopm descriptor matching the requested
+    # spec URI is present; the "name" in platform.json ("native") decides the
+    # directory name, not the repository name.
+    rm -rf ${PLATFORMIO_PLATFORMS_DIR}/native
+    install -d ${PLATFORMIO_PLATFORMS_DIR}/native
+    cp -a ${WORKDIR}/sources-unpack/platform-native/. ${PLATFORMIO_PLATFORMS_DIR}/native/
+    cat > ${PLATFORMIO_PLATFORMS_DIR}/native/.piopm <<EOF
+{"type": "platform", "name": "native", "version": "1.2.1", "spec": {"owner": null, "id": null, "name": "platform-native", "requirements": null, "uri": "https://github.com/meshtastic/platform-native/archive/${SRCREV_platform}.zip"}}
+EOF
 
     export TARGET_CC="${CC}"
     export TARGET_CXX="${CXX}"
@@ -117,12 +132,15 @@ do_compile() {
     export PKG_CONFIG_LIBDIR="${STAGING_LIBDIR}/pkgconfig:${STAGING_DIR_TARGET}/usr/lib/pkgconfig"
     export PKG_CONFIG_PATH="${PKG_CONFIG_LIBDIR}"
 
-    ${PYTHON} -m platformio run --environment native --project-dir ${S}
+    # Upstream's [env:buildroot] (variants/native/portduino-buildroot) uses the
+    # TARGET_* toolchain variables above; this replaces our old patch that
+    # flipped the native environment's board to buildroot.
+    ${PYTHON} -m platformio run --environment buildroot --project-dir ${S}
 }
 
 do_install() {
     install -d ${D}${sbindir}
-    install -m 0755 ${S}/.pio/build/native/program ${D}${sbindir}/meshtasticd
+    install -m 0755 ${S}/.pio/build/buildroot/meshtasticd ${D}${sbindir}/meshtasticd
 
     install -d ${D}${sysconfdir}/meshtasticd/config.d
     install -d ${D}${sysconfdir}/meshtasticd/available.d
@@ -137,10 +155,6 @@ do_install() {
     if ${@bb.utils.contains('PACKAGECONFIG', 'avahi', 'true', 'false', d)}; then
         install -d ${D}${sysconfdir}/avahi/services
         install -m 0644 ${WORKDIR}/sources-unpack/meshtasticd.avahi.xml ${D}${sysconfdir}/avahi/services/meshtasticd.service
-    fi
-
-    if ${@bb.utils.contains('PACKAGECONFIG', 'web', 'true', 'false', d)}; then
-        install -d ${D}${datadir}/meshtasticd/web
     fi
 }
 

@@ -19,5 +19,12 @@ Ensure the dependencies listed in `conf/layer.conf` (core layers plus Python sup
 
 ## Notes
 
-- The current Meshtastic Portduino build still expects to download its PlatformIO package dependencies from the network during compilation. The recipe allows network access for `do_compile` until the remaining packages are mirrored locally.
-- Optional PACKAGECONFIG flags enable Avahi advertisement support (`avahi`) and pull in the libulfius stack required for the experimental web interface (`web`).
+- `meshtasticd` builds the upstream `[env:buildroot]` environment
+  (`variants/native/portduino-buildroot`), which consumes the `TARGET_*`
+  toolchain variables the recipe exports. The `platform-native` package is
+  fetched by BitBake at the revision upstream pins in
+  `variants/native/portduino.ini` and pre-seeded into PlatformIO's platforms
+  directory (with the `.piopm` descriptor PlatformIO requires); the remaining
+  PlatformIO library/framework dependencies are still downloaded from the
+  network during `do_compile` until they are mirrored explicitly.
+- The optional `avahi` PACKAGECONFIG flag enables Avahi advertisement support. The upstream experimental web interface is not packaged: it requires libulfius/liborcania/libyder, which no enabled layer provides.
