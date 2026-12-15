@@ -54,3 +54,7 @@ meta-rauc
 meta-rockchip
 meta-rtlwifi
 poky
+
+# Python bytecode (scripts under recipes' files/ are sometimes run by hand)
+__pycache__/
+*.pyc
