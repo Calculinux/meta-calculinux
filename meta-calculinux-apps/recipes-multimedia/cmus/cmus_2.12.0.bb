@@ -14,7 +14,9 @@ SECTION = "console/media"
 # git protocol (rather than an archive download) is mandatory here: the
 # distro QA check src-uri-bad rejects unstable codeload archive URLs.
 # Pinned to tag v2.12.0.
-SRC_URI = "git://github.com/cmus/cmus.git;protocol=https;branch=master"
+SRC_URI = "git://github.com/cmus/cmus.git;protocol=https;branch=master \
+           file://calculinux-audio.rc \
+          "
 SRCREV = "58d34cf9db5c29e01a985a48a9b6947855cb6cc9"
 
 S = "${WORKDIR}/git"
@@ -149,6 +151,20 @@ do_install() {
     # The in-tree install helper (scripts/install) prefixes $(DESTDIR)
     # onto every destination, so the usual image-staging applies.
     oe_runmake install DESTDIR=${D}
+
+    # Bind A (otherwise unused) to the Calculinux output switcher. This
+    # ships in the package's default rc, which cmus 2.12.0 loads when
+    # ~/.config/cmus/autosave is absent (first run); existing profiles add
+    # the same line to ~/.config/cmus/rc.
+    printf '\n# Switch ALSA output between the M0 DAC and Bluetooth\n' \
+        >>${D}${datadir}/cmus/rc
+    printf 'bind common A shell switch-audio --cmus\n' \
+        >>${D}${datadir}/cmus/rc
+
+    # Installed for existing profiles, which already have an autosave and
+    # so never load the default rc.  Source it from ~/.config/cmus/rc.
+    install -Dm644 ${UNPACKDIR}/calculinux-audio.rc \
+        ${D}${datadir}/cmus/calculinux-audio.rc
 }
 
 # PACKAGES is a single main package - there is no -dbg package to absorb

@@ -1,0 +1,168 @@
+#!/bin/sh
+# Switch the per-user ALSA default output between the PicoCalc M0 DAC
+# and Bluetooth (BlueALSA A2DP).
+#
+# The selection is written to $XDG_CONFIG_HOME/alsa/asoundrc, which
+# alsa-lib loads after /etc/asound.conf and ~/.asoundrc.  Because ALSA
+# config is re-read on each PCM open, new streams pick up the change;
+# `--cmus` also tells a running cmus to reopen its output right away.
+
+set -eu
+
+config_home="${XDG_CONFIG_HOME:-$HOME/.config}"
+asoundrc="$config_home/alsa/asoundrc"
+marker='# Managed by switch-audio: target='
+cmus=false
+action=""
+
+usage() {
+	printf '%s\n' \
+		'Usage: switch-audio [--cmus] [toggle|status|m0|bluetooth]' \
+		'' \
+		'  toggle      switch between the M0 DAC and Bluetooth (default)' \
+		'  m0          select the PicoCalc M0 audio output' \
+		'  bluetooth   select BlueALSA A2DP output' \
+		'  status      print the active output (m0 or bluetooth)' \
+		'  --cmus      also apply the change to a running cmus'
+}
+
+cmus_notify() {
+	[ "$cmus" = true ] || return 0
+	command -v cmus-remote >/dev/null 2>&1 || return 0
+	cmus-remote -C "echo switch-audio: $1" >/dev/null 2>&1 || true
+}
+
+die() {
+	printf 'switch-audio: %s\n' "$*" >&2
+	cmus_notify "$*"
+	exit 1
+}
+
+while [ $# -gt 0 ]; do
+	case "$1" in
+		--cmus)
+			cmus=true
+			;;
+		-h|--help)
+			usage
+			exit 0
+			;;
+		toggle)
+			action=toggle
+			;;
+		status)
+			action=status
+			;;
+		m0|local)
+			action=m0
+			;;
+		bluetooth|bt|bluealsa)
+			action=bluetooth
+			;;
+		*)
+			printf 'switch-audio: unknown argument: %s\n' "$1" >&2
+			usage >&2
+			exit 2
+			;;
+	esac
+	shift
+done
+
+[ -n "$action" ] || action=toggle
+
+# The absence of the override file means the system default: M0.
+current=m0
+if [ -e "$asoundrc" ]; then
+	if ! IFS= read -r first <"$asoundrc" || true; then
+		:
+	fi
+	case "${first:-}" in
+		'# Managed by switch-audio: target='*)
+			current=${first#"$marker"}
+			;;
+		*)
+			die "refusing to modify $asoundrc (not managed by switch-audio)"
+			;;
+	esac
+	case "$current" in
+		m0|bluetooth)
+			;;
+		*)
+			die "unrecognized target in $asoundrc: $current"
+			;;
+	esac
+fi
+
+if [ "$action" = status ]; then
+	printf '%s\n' "$current"
+	exit 0
+fi
+
+if [ "$action" = toggle ]; then
+	if [ "$current" = m0 ]; then
+		action=bluetooth
+	else
+		action=m0
+	fi
+fi
+target=$action
+
+if [ "$target" = bluetooth ]; then
+	command -v bluealsa-aplay >/dev/null 2>&1 ||
+		die "bluez-alsa is not installed (bluealsa-aplay not found)"
+	if ! pcm_list=$(bluealsa-aplay --list-pcms 2>/dev/null); then
+		die "could not query BlueALSA (is bluealsa.service running and this user in the audio group?)"
+	fi
+	# bluealsa-aplay 5.0.0 lists each PCM as three lines:
+	#   bluealsa:DEV=...,PROFILE=a2dp,SRV=...
+	#       <name>, <icon>, playback
+	#       A2DP (SBC): S16_LE 2 channel(s) 48000 Hz
+	# Match the second line's direction: headphones need playback.
+	if ! printf '%s\n' "$pcm_list" | awk '
+		/^bluealsa:/ {
+			a2dp = ($0 ~ /PROFILE=a2dp(,|$)/)
+			next
+		}
+		a2dp && /^[[:space:]]+.*,[[:space:]]*playback$/ { found = 1 }
+		END { exit !found }
+	'; then
+		die "no Bluetooth A2DP headphones connected"
+	fi
+fi
+
+if [ "$target" = m0 ]; then
+	pcm=m0-master
+else
+	pcm=bluealsa
+fi
+
+mkdir -p "$(dirname "$asoundrc")"
+tmp="${asoundrc}.tmp.$$"
+trap 'rm -f "$tmp"' EXIT HUP INT TERM
+{
+	printf '%s%s\n' "$marker" "$target"
+	printf 'pcm.!default {\n'
+	printf '\ttype plug\n'
+	printf '\tslave.pcm "%s"\n' "$pcm"
+	printf '}\n'
+} >"$tmp"
+chmod 0644 "$tmp"
+mv -f "$tmp" "$asoundrc"
+trap - EXIT HUP INT TERM
+
+if [ "$cmus" = true ]; then
+	command -v cmus-remote >/dev/null 2>&1 ||
+		die "switched ALSA default to $target, but cmus-remote not found"
+	# Reopen the active stream on the explicit PCM: alsa-lib caches its
+	# config per process and may miss a same-second rewrite of asoundrc.
+	# Then restore dsp.alsa.device=default so cmus autosaves the default
+	# and follows later `switch-audio` changes on its next open.
+	cmus-remote -C \
+		"set dsp.alsa.device=$pcm" \
+		'set output_plugin=alsa' \
+		'set dsp.alsa.device=default' \
+		"echo switch-audio: $target" ||
+		die "switched ALSA default to $target, but could not update running cmus"
+fi
+
+printf '%s\n' "$target"
