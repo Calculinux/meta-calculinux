@@ -11,7 +11,7 @@ FILESEXTRAPATHS:prepend := "${THISDIR}/files:"
 SRC_URI = "git://github.com/Calculinux/calculinux-update.git;nobranch=1;protocol=https \
            file://align-update-config.py \
           "
-SRCREV = "f7c5ee98ede1c52f14bb11ca1683ab7b4b8230d6"
+SRCREV = "f5fe86307c2fe754fa6718268018d923d69f0dfb"
 
 # The +git${SRCPV} component is a hash, not an ordered version: under opkg's
 # Debian-style comparison a newer pin can sort below an older one. PE keeps
@@ -24,7 +24,7 @@ S = "${WORKDIR}/git"
 
 # Use SRCPV for automatic git-based versioning (format: <base>+git<revision>)
 # Keep in sync with the version in the repository's pyproject.toml.
-PV = "0.9.3+git${SRCPV}"
+PV = "0.9.5+git${SRCPV}"
 
 inherit python3-dir python3native systemd
 
