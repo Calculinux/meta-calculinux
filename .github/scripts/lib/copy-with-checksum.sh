@@ -7,4 +7,7 @@ src="${1:?Usage: $0 <src> <dest>}"
 dest="${2:?Usage: $0 <src> <dest>}"
 
 cp "$src" "$dest"
-sha256sum "$dest" > "${dest}.sha256"
+(
+    cd "$(dirname "$dest")"
+    sha256sum "$(basename "$dest")" > "$(basename "$dest").sha256"
+)

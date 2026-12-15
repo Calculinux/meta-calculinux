@@ -32,5 +32,5 @@ SDK_DIR="$OPKG_REPO_DIR/sdk/$FEED_NAME/$SUBFOLDER"
 # The caller won't have access to remaining args after source, so we don't shift.
 
 copy_with_checksum() {
-    bash "$(dirname "$0")/copy-with-checksum.sh" "$1" "$2"
+    bash "$(dirname "${BASH_SOURCE[0]}")/copy-with-checksum.sh" "$1" "$2"
 }
