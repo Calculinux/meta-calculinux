@@ -8,5 +8,9 @@
 #
 #   source /usr/share/cmus/calculinux-audio.rc
 #
+# Remove any static `set dsp.alsa.device=...` line from that file (or change
+# it to `set dsp.alsa.device=default`), otherwise it overrides the saved
+# device selection on the next start.
+#
 # `-f` overrides any A binding already saved in cmus's autosave.
 bind -f common A shell switch-audio --cmus

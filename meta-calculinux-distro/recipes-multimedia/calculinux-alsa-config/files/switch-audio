@@ -70,33 +70,46 @@ done
 
 [ -n "$action" ] || action=toggle
 
-# The absence of the override file means the system default: M0.
-current=m0
-if [ -e "$asoundrc" ]; then
-	if ! IFS= read -r first <"$asoundrc" || true; then
-		:
+read_current() {
+	# The absence of the override file means the system default: M0.
+	current=m0
+	if [ -e "$asoundrc" ]; then
+		if ! IFS= read -r first <"$asoundrc" || true; then
+			:
+		fi
+		case "${first:-}" in
+			'# Managed by switch-audio: target='*)
+				current=${first#"$marker"}
+				;;
+			*)
+				die "refusing to modify $asoundrc (not managed by switch-audio)"
+				;;
+		esac
+		case "$current" in
+			m0|bluetooth)
+				;;
+			*)
+				die "unrecognized target in $asoundrc: $current"
+				;;
+		esac
 	fi
-	case "${first:-}" in
-		'# Managed by switch-audio: target='*)
-			current=${first#"$marker"}
-			;;
-		*)
-			die "refusing to modify $asoundrc (not managed by switch-audio)"
-			;;
-	esac
-	case "$current" in
-		m0|bluetooth)
-			;;
-		*)
-			die "unrecognized target in $asoundrc: $current"
-			;;
-	esac
-fi
+}
 
 if [ "$action" = status ]; then
+	read_current
 	printf '%s\n' "$current"
 	exit 0
 fi
+
+# Serialize the read/toggle/write/cmus sequence: cmus shell bindings run
+# asynchronously, so repeated A presses can start overlapping helpers.
+mkdir -p "$(dirname "$asoundrc")"
+exec 9>"$config_home/alsa/.switch-audio.lock"
+command -v flock >/dev/null 2>&1 ||
+	die "flock not found (install util-linux-flock)"
+flock 9
+
+read_current
 
 if [ "$action" = toggle ]; then
 	if [ "$current" = m0 ]; then
@@ -136,7 +149,6 @@ else
 	pcm=bluealsa
 fi
 
-mkdir -p "$(dirname "$asoundrc")"
 tmp="${asoundrc}.tmp.$$"
 trap 'rm -f "$tmp"' EXIT HUP INT TERM
 {
@@ -153,16 +165,45 @@ trap - EXIT HUP INT TERM
 if [ "$cmus" = true ]; then
 	command -v cmus-remote >/dev/null 2>&1 ||
 		die "switched ALSA default to $target, but cmus-remote not found"
+	if ! cmus_before=$(cmus-remote -Q 2>/dev/null); then
+		die "switched ALSA default to $target, but could not query running cmus"
+	fi
+	cmus_status_before=$(printf '%s\n' "$cmus_before" |
+		awk '$1 == "status" { print $2; exit }')
+	cmus_file_before=$(printf '%s\n' "$cmus_before" |
+		awk 'substr($0, 1, 5) == "file " { print substr($0, 6); exit }')
+	if [ -z "$cmus_status_before" ]; then
+		die "switched ALSA default to $target, but could not parse cmus status"
+	fi
 	# Reopen the active stream on the explicit PCM: alsa-lib caches its
 	# config per process and may miss a same-second rewrite of asoundrc.
 	# Then restore dsp.alsa.device=default so cmus autosaves the default
 	# and follows later `switch-audio` changes on its next open.
-	cmus-remote -C \
+	if ! cmus-remote -C \
 		"set dsp.alsa.device=$pcm" \
 		'set output_plugin=alsa' \
-		'set dsp.alsa.device=default' \
-		"echo switch-audio: $target" ||
+		'set dsp.alsa.device=default'; then
 		die "switched ALSA default to $target, but could not update running cmus"
+	fi
+	if ! cmus_after=$(cmus-remote -Q 2>/dev/null); then
+		die "switched ALSA default to $target, but could not query cmus after reopening audio"
+	fi
+	cmus_status_after=$(printf '%s\n' "$cmus_after" |
+		awk '$1 == "status" { print $2; exit }')
+	cmus_file_after=$(printf '%s\n' "$cmus_after" |
+		awk 'substr($0, 1, 5) == "file " { print substr($0, 6); exit }')
+	# An open failure stops playback of the active track, so the status goes
+	# to stopped while the same file stays loaded. Ignore benign concurrent
+	# changes (pause, resume, track advance, or end of the last track).
+	case "$cmus_status_before:$cmus_status_after" in
+		playing:stopped|paused:stopped)
+			if [ -n "$cmus_file_before" ] &&
+			   [ "$cmus_file_after" = "$cmus_file_before" ]; then
+				die "switched ALSA default to $target, but cmus failed to reopen audio ($cmus_status_before -> $cmus_status_after)"
+			fi
+			;;
+	esac
+	cmus_notify "$target"
 fi
 
 printf '%s\n' "$target"

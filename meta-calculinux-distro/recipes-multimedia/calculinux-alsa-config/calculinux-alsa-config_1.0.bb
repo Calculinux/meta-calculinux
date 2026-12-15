@@ -26,9 +26,10 @@ SRC_URI = "file://asound.conf \
 # package, RPROVIDES libasound only), and the same PN also ships the
 # built libasound_module_*.so files (incl. the softvol module this
 # config needs). Depend on the PN, not a generation-specific name.
-# switch-audio is a POSIX shell script using awk and coreutils; bluez-alsa
-# and cmus-remote are optional runtime tools it checks for when needed.
-RDEPENDS:${PN} = "alsa-lib alsa-utils coreutils gawk"
+# switch-audio is a POSIX shell script using awk, coreutils and flock;
+# bluez-alsa and cmus-remote are optional runtime tools it checks for when
+# needed.
+RDEPENDS:${PN} = "alsa-lib alsa-utils coreutils gawk util-linux-flock"
 
 do_install() {
 	install -d ${D}${sysconfdir}
