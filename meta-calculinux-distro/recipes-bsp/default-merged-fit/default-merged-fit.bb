@@ -30,9 +30,10 @@ python () {
             bb.fatal("%s must be set in your MACHINE configuration" % var)
 }
 
-# Overlay names (without .dtbo) to apply by default. Empty = no overlays.
-# Empty: match the shipped /etc/device-tree-overlays.conf. Users add overlays
-# (e.g. sx1262-lora) to that file; merge-dt-overlays-boot applies them per slot.
+# Overlay names (without .dtbo) to apply by default and append to the shipped
+# /etc/device-tree-overlays.conf (set by the machine configuration; e.g.
+# luckfox-lyra enables m0-audio). Users add overlays (e.g. sx1262-lora) to that
+# file; merge-dt-overlays-boot applies them per slot.
 DEFAULT_DT_OVERLAYS ?= ""
 
 DEPENDS = "virtual/kernel ${CALCULINUX_DT_OVERLAYS} u-boot-tools-native dtc-native"
