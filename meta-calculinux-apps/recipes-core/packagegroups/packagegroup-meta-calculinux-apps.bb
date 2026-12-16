@@ -38,6 +38,7 @@ RDEPENDS:${PN} = " \
     cmake \
     cmatrix \
     cmus \
+    contact \
     criu \
     cryptsetup \
     dfu-util \
