@@ -7,9 +7,9 @@ StartLimitBurst=5
 [Service]
 User=root
 Group=root
-WorkingDirectory=/root
+StateDirectory=meshtasticd
 Type=simple
-ExecStart=/usr/sbin/meshtasticd
+ExecStart=/usr/sbin/meshtasticd --fsdir=/var/lib/meshtasticd
 Restart=always
 RestartSec=3
 
