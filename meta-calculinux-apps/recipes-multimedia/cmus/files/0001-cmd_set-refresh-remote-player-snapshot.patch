@@ -1,18 +1,20 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Calculinux <noreply@calculinux.org>
-Date: Wed, 16 Dec 2026 05:30:00 +0000
-Subject: [PATCH] cmd_set: refresh remote player snapshot before statusline
+Date: Wed, 16 Dec 2026 06:50:00 +0000
+Subject: [PATCH] cmd_set: report remote player errors without consuming flags
 
-When a `set` command runs over cmus-remote and triggers a synchronous
-audio reopen failure (for example setting output_plugin), player_set_op()
-stores the error in player_info_priv.error_msg. update_statusline() only
-reads the public player_info snapshot, so the remote client never gets the
-error; the local terminal sees it on a later redraw instead.
+When a remote `set` command triggers a synchronous audio reopen failure
+(for example setting output_plugin), player_set_op() stores the error in
+player_info_priv.error_msg. update_statusline() reads the public snapshot,
+so the remote client does not receive the failure.
 
-Refresh the snapshot after option_set() while a remote client is active.
-This moves a new error into player_info so update_statusline() sends it
-back as an Error: reply, and frees any stale player_info.error_msg so an
-older error is not replayed as if it belonged to this command.
+Expose the latest player error to the public snapshot without consuming
+the private change flags: free any stale public error, move a new private
+error to the public field, and leave status/file/metadata flags intact for
+the normal UI update (including status_display_program). Refresh the
+public error in cmd_set before update_statusline() for active remote
+clients so the command replies with an Error: line while normal playback
+notifications are still dispatched on the next update.
 
 Upstream-Status: Pending
 Signed-off-by: Calculinux <noreply@calculinux.org>
@@ -24,9 +26,41 @@ Signed-off-by: Calculinux <noreply@calculinux.org>
  	if (value) {
  		option_set(arg, value);
 +		if (get_client_fd() != -1)
-+			player_info_snapshot();
++			player_info_update_error();
  		help_win->changed = 1;
  		if (cur_view == TREE_VIEW) {
  			lib_track_win->changed = 1;
+--- a/player.c
++++ b/player.c
+@@ -1486,6 +1486,19 @@
+ 	player_info_priv_unlock();
+ }
+ 
++/* Move a new player error to the public snapshot without consuming change
++ * flags. A remote `set` command can then return the error to its client
++ * immediately, while the next normal snapshot still dispatches status/file
++ * notifications (including status_display_program). */
++void player_info_update_error(void)
++{
++	player_info_priv_lock();
++	free(player_info.error_msg);
++	player_info.error_msg = player_info_priv.error_msg;
++	player_info_priv.error_msg = NULL;
++	player_info_priv_unlock();
++}
++
+ void player_metadata_lock(void)
+ {
+ 	cmus_mutex_lock(&player_info_mutex);
+--- a/player.h
++++ b/player.h
+@@ -105,6 +105,7 @@
+ void player_set_buffer_chunks(unsigned int nr_chunks);
+ int player_get_buffer_chunks(void);
+ void player_info_snapshot(void);
++void player_info_update_error(void);
+ 
+ void player_set_soft_volume(int l, int r);
+ void player_set_soft_vol(int soft);
 -- 
 2.56.1
