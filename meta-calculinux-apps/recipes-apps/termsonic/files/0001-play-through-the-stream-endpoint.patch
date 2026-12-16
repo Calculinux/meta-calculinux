@@ -1,0 +1,180 @@
+From 723219e9219d775d878b42135192c43d2ec1ae9f Mon Sep 17 00:00:00 2001
+From: Calculinux <noreply@calculinux.org>
+Date: Mon, 14 Dec 2026 17:35:32 -0500
+Subject: [PATCH] Play through the stream endpoint and decode the reply as a
+ plain stream
+
+termsonic fetches tracks from the download endpoint, wraps the reply in
+a seekable HTTP reader and picks the decoder by the file's extension.
+
+That causes two problems. The FLAC decoder reads a seekable source
+unbuffered (flac.NewSeek), so every small read of the bit reader goes
+through the HTTPS response: on a Cortex-A7 a 24-bit/96 kHz FLAC track
+then decodes slower than real time and playback drops out every second
+or so; through flac.New's buffered reader it plays at about 76% of one
+core. And a server cannot transcode for this client: Navidrome applies a
+player's transcoding setting to the stream endpoint (and to downloads
+only with AutoTranscodeDownload), and its track paths keep the original
+extension, so an MP3 transcode of a FLAC file would be handed to the
+FLAC decoder.
+
+Fetch tracks from the stream endpoint without asking for a format, so
+the server's transcoding settings for this client apply, return the
+reply as a plain (non-seekable) reader, and choose the decoder by the
+reply's Content-Type, falling back to the extension. go-mp3 would also
+fail on a reader that claims to seek but cannot, as a transcoded stream
+does. The progress bar takes the track length from the server's metadata
+when the decoder cannot tell it, and the reply is closed when decoding
+fails.
+
+Upstream-Status: Pending
+Signed-off-by: Calculinux <noreply@calculinux.org>
+---
+ music/patch.go     | 17 ++++++++++-------
+ music/playqueue.go | 34 ++++++++++++++++++++++++++++++----
+ 2 files changed, 40 insertions(+), 11 deletions(-)
+
+diff --git a/music/patch.go b/music/patch.go
+index e23141f..2ad12d6 100644
+--- a/music/patch.go
++++ b/music/patch.go
+@@ -11,8 +11,11 @@ import (
+ 	"github.com/jfbus/httprs"
+ )
+ 
+-// Stream2 patches subsonic.Client.Stream to return a ReadCloser for use with "beep"
+-func Stream2(s *subsonic.Client, id string, parameters map[string]string) (io.ReadCloser, error) {
++// Stream2 patches subsonic.Client.Stream to return a ReadCloser for use with "beep",
++// along with the Content-Type the server sent. The body is returned as a plain
++// (non-seekable) reader: a transcoded stream has no length and no range support,
++// and the MP3 decoder fails on a reader that claims to seek but cannot.
++func Stream2(s *subsonic.Client, id string, parameters map[string]string) (io.ReadCloser, string, error) {
+ 	params := url.Values{}
+ 	params.Add("id", id)
+ 	for k, v := range parameters {
+@@ -20,29 +23,29 @@ func Stream2(s *subsonic.Client, id string, parameters map[string]string) (io.Re
+ 	}
+ 	response, err := s.Request("GET", "stream", params)
+ 	if err != nil {
+-		return nil, err
++		return nil, "", err
+ 	}
+ 	contentType := response.Header.Get("Content-Type")
+ 	if strings.HasPrefix(contentType, "text/xml") || strings.HasPrefix(contentType, "application/xml") {
+ 		// An error was returned
+ 		responseBody, err := io.ReadAll(response.Body)
+ 		if err != nil {
+-			return nil, err
++			return nil, "", err
+ 		}
+ 		resp := subsonic.Response{}
+ 		err = xml.Unmarshal(responseBody, &resp)
+ 		if err != nil {
+-			return nil, err
++			return nil, "", err
+ 		}
+ 		if resp.Error != nil {
+ 			err = fmt.Errorf("Error #%d: %s\n", resp.Error.Code, resp.Error.Message)
+ 		} else {
+ 			err = fmt.Errorf("An error occurred: %#v\n", resp)
+ 		}
+-		return nil, err
++		return nil, "", err
+ 	}
+ 
+-	return httprs.NewHttpReadSeeker(response), nil
++	return response.Body, contentType, nil
+ }
+ 
+ func Download2(s *subsonic.Client, id string) (io.ReadCloser, error) {
+diff --git a/music/playqueue.go b/music/playqueue.go
+index 01e834c..5360529 100644
+--- a/music/playqueue.go
++++ b/music/playqueue.go
+@@ -3,6 +3,7 @@ package music
+ import (
+ 	"fmt"
+ 	"path/filepath"
++	"strings"
+ 	"time"
+ 
+ 	"github.com/faiface/beep"
+@@ -17,6 +18,7 @@ type Queue struct {
+ 	songs         []*subsonic.Child
+ 	isPaused      bool
+ 	currentStream beep.StreamSeekCloser
++	currentTotal  int // track length in samples, from the server's metadata
+ 
+ 	sub                *subsonic.Client
+ 	speakerInitialized bool
+@@ -66,7 +68,10 @@ func (q *Queue) playSong(s *subsonic.Child) error {
+ 		q.TogglePause()
+ 	}
+ 
+-	rc, err := Download2(q.sub, s.ID)
++	// Use the stream endpoint so that the server applies its transcoding
++	// settings for this client (e.g. a Navidrome player set to MP3), and pick
++	// the decoder by what the server actually sends
++	rc, contentType, err := Stream2(q.sub, s.ID, nil)
+ 	if err != nil {
+ 		return err
+ 	}
+@@ -74,7 +79,7 @@ func (q *Queue) playSong(s *subsonic.Child) error {
+ 	var ssc beep.StreamSeekCloser
+ 	var format beep.Format
+ 
+-	switch filepath.Ext(s.Path) {
++	switch streamKind(contentType, s.Path) {
+ 	case ".mp3":
+ 		ssc, format, err = mp3.Decode(rc)
+ 	case ".ogg":
+@@ -84,10 +89,12 @@ func (q *Queue) playSong(s *subsonic.Child) error {
+ 	case ".flac":
+ 		ssc, format, err = flac.Decode(rc)
+ 	default:
+-		return fmt.Errorf("unknown file type: %s", filepath.Ext(s.Path))
++		rc.Close()
++		return fmt.Errorf("unknown file type: %s (%s)", filepath.Ext(s.Path), contentType)
+ 	}
+ 
+ 	if err != nil {
++		rc.Close()
+ 		return err
+ 	}
+ 
+@@ -98,6 +105,7 @@ func (q *Queue) playSong(s *subsonic.Child) error {
+ 	speaker.Clear()
+ 	speaker.Play(beep.Seq(streamer, beep.Callback(func() { go q.Next() })))
+ 	q.currentStream = ssc
++	q.currentTotal = format.SampleRate.N(time.Duration(s.Duration) * time.Second)
+ 
+ 	q.triggerChange()
+ 
+@@ -265,5 +273,23 @@ func (p *Queue) GetTotal() int {
+ 		return 0
+ 	}
+ 
+-	return p.currentStream.Len()
++	// A streamed (non-seekable) track cannot tell its own length
++	if n := p.currentStream.Len(); n > 0 {
++		return n
++	}
++	return p.currentTotal
++}
++
++// streamKind names the format of a stream by its Content-Type, or by the
++// file's extension when the server sends a generic type
++func streamKind(contentType, path string) string {
++	switch {
++	case strings.Contains(contentType, "mpeg"), strings.Contains(contentType, "mp3"):
++		return ".mp3"
++	case strings.Contains(contentType, "ogg"):
++		return ".ogg"
++	case strings.Contains(contentType, "flac"):
++		return ".flac"
++	}
++	return filepath.Ext(path)
+ }
+-- 
+2.56.1
+
