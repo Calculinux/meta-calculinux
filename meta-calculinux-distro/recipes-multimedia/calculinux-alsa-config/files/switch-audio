@@ -169,8 +169,9 @@ if [ "$cmus" = true ]; then
 	# config per process and may miss a same-second rewrite of asoundrc.
 	# Then restore dsp.alsa.device=default so cmus autosaves the default
 	# and follows later `switch-audio` changes on its next open. cmus-remote
-	# returns zero even when the server rejects a command; command errors are
-	# reported as "Error: ..." reply lines, so capture and inspect them.
+	# returns zero even when the server rejects a command; our cmus patch makes
+	# `set` report a failed audio reopen as an "Error: ..." reply line to this
+	# client, so capture and inspect the command replies.
 	if ! cmus_out=$(cmus-remote -C \
 		"set dsp.alsa.device=$pcm" \
 		'set output_plugin=alsa' \

@@ -1,0 +1,32 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Calculinux <noreply@calculinux.org>
+Date: Wed, 16 Dec 2026 05:30:00 +0000
+Subject: [PATCH] cmd_set: refresh remote player snapshot before statusline
+
+When a `set` command runs over cmus-remote and triggers a synchronous
+audio reopen failure (for example setting output_plugin), player_set_op()
+stores the error in player_info_priv.error_msg. update_statusline() only
+reads the public player_info snapshot, so the remote client never gets the
+error; the local terminal sees it on a later redraw instead.
+
+Refresh the snapshot after option_set() while a remote client is active.
+This moves a new error into player_info so update_statusline() sends it
+back as an Error: reply, and frees any stale player_info.error_msg so an
+older error is not replayed as if it belonged to this command.
+
+Upstream-Status: Pending
+Signed-off-by: Calculinux <noreply@calculinux.org>
+---
+--- a/command_mode.c
++++ b/command_mode.c
+@@ -426,6 +426,8 @@
+ 	}
+ 	if (value) {
+ 		option_set(arg, value);
++		if (get_client_fd() != -1)
++			player_info_snapshot();
+ 		help_win->changed = 1;
+ 		if (cur_view == TREE_VIEW) {
+ 			lib_track_win->changed = 1;
+-- 
+2.56.1

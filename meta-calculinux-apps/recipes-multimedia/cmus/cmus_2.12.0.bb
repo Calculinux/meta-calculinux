@@ -16,6 +16,7 @@ SECTION = "console/media"
 # Pinned to tag v2.12.0.
 SRC_URI = "git://github.com/cmus/cmus.git;protocol=https;branch=master \
            file://calculinux-audio.rc \
+           file://0001-cmd_set-refresh-remote-player-snapshot.patch \
           "
 SRCREV = "58d34cf9db5c29e01a985a48a9b6947855cb6cc9"
 
