@@ -81,6 +81,7 @@ RDEPENDS:${PN} = " \
     mc \
     meshtastic-cli \
     meshtasticd \
+    meshtui \
     meson \
     minicom \
     mosh \
