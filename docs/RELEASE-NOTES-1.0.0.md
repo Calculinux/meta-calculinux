@@ -8,7 +8,8 @@ is tagged.
 - Tag: `v1.0.0` (stable — replaces the unversioned `latest` bundle, WIC and SDK)
 - Line: walnascar (Yocto 5.2), kernel 6.1.99-rockchip
 - Previous stable: none — this is the first stable release. Previous
-  prerelease: `v1.0.0-alpha7`.
+  prerelease: `v1.0.0-beta3` (highlights below are cumulative since
+  `v1.0.0-alpha7`).
 - Release blockers: Calculinux/meta-calculinux#274
 
 ## What 1.0.0 is
@@ -33,11 +34,12 @@ itself through A/B RAUC slots.
 
 ### Updates and packages
 
-- **calculinux-update 0.9.3**: bundles are refused when they do not fit the
+- **calculinux-update 0.9.5**: bundles are refused when they do not fit the
   running system, packages that the new image invalidates are downloaded
   *before* the reboot (prefetch), the first boot of the new slot reconciles
   them without needing the network, leftovers wait for `cup reconcile`, and a
-  rollback is detected and handled.
+  rollback is detected and handled. 0.9.5 also restores image-version package
+  files and keeps packages intact when reconciliation partially fails.
 - **opkg 0.9.3** (Calculinux fork): image status file support, `opkg restore`,
   a durable removal journal for image-only packages, and restoration of
   `update-alternatives` links with the package that owns them.
@@ -51,14 +53,19 @@ itself through A/B RAUC slots.
 - Device-tree overlays are merged at boot and rebuilt at install time, so a
   user's overlays survive an update.
 - **PicoCalc M0 audio** (DAC playback, quieter SPI SD reads, a fade at
-  start/stop so there is no pop).
-- **Opt-in 100 MHz display SPI** overlay for faster refreshes.
+  start/stop so there is no pop) and the **100 MHz display SPI** overlay are
+  enabled by default on a fresh install; the `pico` user is in the `audio`
+  group.
+- The **DS3231 RTC** is written back at shutdown and daily after boot, so the
+  clock keeps time across long power-offs when the RTC overlay is enabled.
 - Drivers for the RTC (DS3231), an I2S DAC (PCM5102A), an SX1262 LoRa radio,
   a NEO-M8N GPS and a bit-banged I2C bus on the side header, each documented
   with its overlay.
 - **WiFi**: `iwd` owns the address configuration on wireless interfaces
   (systemd-networkd leaves `wl*` unmanaged), the `uwific` TUI manages
-  connections, and the rtw89 driver supports the RTL8851BU adapter.
+  connections, and the rtw89 driver supports the RTL8851BU adapter. The
+  `iwd` 3.6 fast-transition roam crash is fixed, and a hung rtw89 USB adapter
+  is reset and reprobed instead of staying enumerated but unusable.
 - **Bluetooth**: bluez, bluez-alsa (A2DP/HFP) and the `bluetui` TUI are
   present. **Experimental** — the adapter comes up, but pairing and audio
   have not been validated end to end.
@@ -70,6 +77,12 @@ itself through A/B RAUC slots.
 - `dosbox-x`, `cmus`, `mmb4l`, `glkterm`/`glkcli`, `notcurses` and `ffmpeg`
   are in the image; `tic-80`, `basilisk-ii`, `amfora` and `x48ng` are in the
   feed.
+- **Meshtastic** support ships `meshtasticd` 2.7.26 and `meshtastic-cli`
+  2.7.11 with working SX1262 PicoCalc configuration, plus the `meshtui` and
+  Contact terminal UIs.
+- **Audio switching and music clients:** `switch-audio` toggles the ALSA
+  default between the M0 DAC and BlueALSA A2DP output, with a cmus binding;
+  `termsonic` and `discordo` are available from the feed.
 - **calculinux-config** TUI for first-time setup, including the time zone.
 
 ### Tooling and documentation
@@ -124,9 +137,6 @@ only, and busybox was removed, so an in-place update from 0.x is not supported.
   live tail — the keyboard driver only composes Home/End for the shift
   combination (Calculinux/picocalc-drivers#42). Use **Shift+Up** / **Shift+Down**
   for paging.
-- **RTC is read but never written back** (Calculinux/meta-calculinux#276): the
-  time is correct while the device is online (systemd-timesyncd), but after a
-  long power-off the clock starts from whatever the RTC drifted to.
 - **Bluetooth** is experimental (see above).
 - Custom keyboard firmware that runs the key matrix I2C at 100 kHz needs the
   matching overlay (Calculinux/meta-calculinux#113).
