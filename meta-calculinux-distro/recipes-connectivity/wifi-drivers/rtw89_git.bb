@@ -10,6 +10,7 @@ LIC_FILES_CHKSUM = " \
 "
 
 PV = "1.0-git"
+PR = "r1"
 
 SRC_URI = "git://github.com/Calculinux/rtw89.git;protocol=https;branch=calculinux-6.1"
 SRCREV = "333502e9c2ebc01afe56f04b75e19b7aaa526c05"
