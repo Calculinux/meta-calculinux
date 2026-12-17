@@ -12,7 +12,7 @@ LIC_FILES_CHKSUM = " \
 PV = "1.0-git"
 
 SRC_URI = "git://github.com/Calculinux/rtw89.git;protocol=https;branch=calculinux-6.1"
-SRCREV = "b71359f04a8f0b319544e6fccfd578915122b2c3"
+SRCREV = "333502e9c2ebc01afe56f04b75e19b7aaa526c05"
 
 S = "${UNPACKDIR}/git"
 DEPENDS += "virtual/kernel"
