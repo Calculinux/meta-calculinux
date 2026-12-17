@@ -1,0 +1,49 @@
+From: Calculinux Build Team <noreply@calculinux.org>
+Subject: [PATCH] i18n: prevent recursion when loading translations
+
+parse_ini_file() calls i18n.t() for its default help text, which calls
+_load_translations() -> parse_ini_file() again while _translations is
+still empty. That recurses to Python's recursion limit; the
+RecursionError is swallowed by parse_ini_file's except clause and every
+unwinding frame then re-parses the localisation file, costing ~5 s of
+startup on slow ARM hardware.
+
+Guard _load_translations() with a re-entrancy flag so the nested call
+returns the fallback while the outer load completes.
+
+Signed-off-by: Calculinux Build Team <noreply@calculinux.org>
+Upstream-Status: Pending
+---
+diff --git a/contact/utilities/i18n.py b/contact/utilities/i18n.py
+index 9f56daf..ab067b8 100644
+--- a/contact/utilities/i18n.py
++++ b/contact/utilities/i18n.py
+@@ -5,17 +5,23 @@ from contact.utilities.ini_utils import parse_ini_file
+ 
+ _translations = {}
+ _language = None
++_loading = False
+ 
+ 
+ def _load_translations() -> None:
+-    global _translations, _language
++    global _translations, _language, _loading
+     language = config.language
+     if _translations and _language == language:
+         return
+-
+-    translation_file = config.get_localisation_file(language)
+-    _translations, _ = parse_ini_file(translation_file)
+-    _language = language
++    if _loading:
++        return
++    _loading = True
++    try:
++        translation_file = config.get_localisation_file(language)
++        _translations, _ = parse_ini_file(translation_file)
++        _language = language
++    finally:
++        _loading = False
+ 
+ 
+ def t(key: str, default: Optional[str] = None, **kwargs: object) -> str:

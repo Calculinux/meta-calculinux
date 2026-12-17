@@ -15,30 +15,31 @@ PicoCalc Lyra              SX1262 Module
 ────────────────────────────────────────
 GPIO3_B2 (Pin 30)  →  CLK
 GPIO3_B5 (Pin 27)  →  MOSI
-GPIO3_A6           →  MISO
+GPIO3_A6 (Pin 34)  →  MISO
 GPIO3_B6 (Pin 26)  →  DIO1
 GPIO1_D0 (Pin 115) →  BUSY
+GPIO3_B0 (Pin 32)  →  CS / NSS
+GPIO3_A7 (Pin 33)  →  RESET
 GND                →  GND
-GND                →  CS (tie CS low; or a free GPIO if you want software CS)
-3.3V               →  VCC + RESET pullup
+3.3V               →  VCC
 ```
+
+> **Important:** CS must be driven by a GPIO. Tying CS to GND does not work:
+> the SX1262 starts every SPI transfer on an NSS falling edge and processes
+> the command on the rising edge (Datasheet §8.2/§10.2). With CS fixed low
+> the chip never responds and initialization fails with `-2`
+> (`RADIOLIB_ERR_CHIP_NOT_FOUND`).
 
 ### RESET Pin Handling
 
-**The SX1262 has an active-low RESET pin, and you're tying it HIGH permanently.**
-
-This is a valid approach because:
-1. The module has internal pull-ups on RESET
-2. Meshtastic doesn't need to perform hardware reset on startup
-3. Software initialization resets the module state via SPI commands
-4. It saves one GPIO pin
-
-**Circuit:**
-```
-3.3V ──[10kΩ]── RESET pin (SX1262)
-```
-
-The 10kΩ resistor is optional but recommended to limit current if the pin is accidentally driven low.
+The SX1262 `NRESET` pin is active-low. Meshtastic's RadioLib stack performs a
+hardware reset during initialization (holds the pin low for ~1 ms, then
+high), so it must be connected to a GPIO rather than tied high. A pull-up
+resistor to 3.3 V is optional and harmless; do not tie RESET to GND.
+If `Reset:` is omitted from the YAML, the pin stays `RADIOLIB_NC` and
+RadioLib's pin toggles are no-ops, so the chip gets no hardware reset pulse
+(that only works if RESET is held high externally and the chip is already
+responsive). Connect RESET to a GPIO.
 
 ### RF Switch Control
 
@@ -73,11 +74,39 @@ Shipped Meshtastic samples (Luckfox Pico modules, not this PicoCalc wiring) live
 `meta-meshtastic/recipes-connectivity/meshtasticd/files/config.d/` and install to
 `/etc/meshtasticd/available.d/`. Enable a sample by linking it into `/etc/meshtasticd/config.d/`.
 
-For the Waveshare wiring above, copy a sample and edit CS/IRQ/Busy/gpiochip (or write a new
-YAML) so it matches the table below. With CS tied to GND, set `CS: -1`.
-- **SPI Method**: GPIO bitbang (`spidev2.0` from the `sx1262-lora` overlay)
-- **Speed**: 2 MHz
-- **RF Switch**: Automatic (`DIO2_AS_RF_SWITCH: true`); CS and RESET tied (config `-1`)
+The shipped profile is
+`/etc/meshtasticd/available.d/lora-lyra-picocalc-waveshare-sx1262.yaml`.
+For the Waveshare wiring above, copy it into `/etc/meshtasticd/config.d/`:
+
+```yaml
+Lora:
+  Module: sx1262
+  DIO2_AS_RF_SWITCH: true
+  DIO3_TCXO_VOLTAGE: true
+  spidev: spidev3.0
+  spiSpeed: 2000000
+  gpiochip: 3
+  IRQ: 14           # GPIO3_B6 (DIO1)
+  Busy:
+    pin: 56         # gpiochip1*32 + line 24
+    gpiochip: 1     # GPIO1_D0
+    line: 24
+  CS:
+    pin: 104        # gpiochip3*32 + line 8
+    gpiochip: 3     # GPIO3_B0
+    line: 8
+  Reset:
+    pin: 103        # gpiochip3*32 + line 7
+    gpiochip: 3     # GPIO3_A7
+    line: 7
+```
+
+Every map-form GPIO entry (`Busy`, `CS`, `Reset`) **must include `pin`**.
+Portduino uses it as the index into its GPIO table and as RadioLib's pin id
+(actual hardware access uses `gpiochip` + `line` via libgpiod); omitting it
+leaves `pin` at `RADIOLIB_NC`, which crashes during GPIO bind with
+`getPinNum 255 isn't smaller than max ...`. The numbers below follow the
+Linux global GPIO numbering on RK3506 (`gpiochip * 32 + line`).
 
 ### GPIO Mapping (for the wiring above)
 
@@ -89,7 +118,9 @@ YAML) so it matches the table below. With CS tied to GND, set `CS: -1`.
 | GPIO3_B5 | gpiochip 3, MOSI: 13 | SPI MOSI |
 | GPIO3_A6 | gpiochip 3, MISO: 6 | SPI MISO |
 | GPIO3_B6 | gpiochip 3, IRQ: 14 | DIO1 |
-| GPIO1_D0 | gpiochip 1, Busy line: 24 | Busy |
+| GPIO1_D0 | gpiochip 1, Busy line: 24, pin: 56 | Busy |
+| GPIO3_B0 | gpiochip 3, CS line: 8, pin: 104 | CS / NSS |
+| GPIO3_A7 | gpiochip 3, Reset line: 7, pin: 103 | RESET |
 
 ## Assembly Instructions
 
@@ -108,25 +139,21 @@ Wire the 6 signal pins to the test pads:
 - Twist CLK + MOSI together (reduce EMI)
 - Separate MISO from CLK/MOSI if possible
 
-### 3. RESET Pullup (Important!)
+### 3. RESET Pin (Important!)
 
-On the SX1262 module, locate the RESET pin and connect:
-```
-[RESET pin] ──[10kΩ]── [3.3V test pad]
-           ││
-           └─ Leave floating or this risks brownouts
-```
+Connect the SX1262 RESET pin to GPIO3_A7 (Pin 33). An optional 10 kΩ pull-up
+to 3.3 V is fine, but do not leave RESET floating or tied to GND.
 
 ### 4. Chip Select
 
-**Option A (Recommended):** Permanently tie CS to GND
+**CS / NSS must be driven by a GPIO:**
+
 ```
-[CS pin] ── [GND test pad]  (solder directly)
+[CS pin] ── [GPIO3_B0 / Pin 32 test pad]
 ```
 
-**Option B:** Use GPIO (uses extra pin)
-- If you want CS controlled by software later, don't ground it
-- Wire CS to a free GPIO and set `CS:` in the YAML (do not reuse CLK GPIO3_B2)
+Do not tie CS permanently to GND — the SX1262 needs NSS low/high edges around
+every SPI transaction. Configure `CS:` in the YAML as shown above.
 
 ### 5. Power and Ground
 
@@ -175,18 +202,101 @@ cat /sys/kernel/config/device-tree/overlays/sx1262/status   # expect: applied
 If you see `rockchip-pinctrl ... unable to find group for node sx1262-pins`, use the merged-boot workflow
 and reboot, or use the runtime-friendly overlay `sx1262-lora-runtime.dtbo`.
 
-### 5. Verify Meshtastic Operation
+## Meshtastic setup
+
+### 1. Enable the daemon and load the radio profile
+
+The `meshtasticd` and `meshtastic-cli` packages are in the opkg feed (not
+baked into the image). Install them first; the service ships disabled and
+the PicoCalc SX1262 profile is under `available.d`:
 
 ```bash
-# Check meshtasticd is running
-systemctl status meshtasticd
-
-# Verify LoRA module is detected
-journalctl -u meshtasticd -f | grep -i "lora\|sx1262\|spi"
-
-# Check for packet reception
-meshtastic --info
+sudo opkg update
+sudo opkg install meshtasticd meshtastic-cli
+sudo cp /etc/meshtasticd/available.d/lora-lyra-picocalc-waveshare-sx1262.yaml \
+        /etc/meshtasticd/config.d/
+sudo systemctl enable meshtasticd
+sudo systemctl restart meshtasticd
+journalctl -u meshtasticd -f
 ```
+
+Successful startup logs `SX126x init result 0`, `sx1262 init success`, and
+`API server listen on TCP port 4403`. Verify with the CLI:
+
+```bash
+meshtastic --host 127.0.0.1 --info
+```
+
+The overlay creates `/dev/spidev3.0`, which the shipped profile uses. If
+another SPI overlay changes the bus numbering, update `spidev:` in the copied
+profile to match and restart the daemon.
+
+Set your radio region before using the radio (replace `US` with your region
+code):
+
+```bash
+meshtastic --host 127.0.0.1 --set lora.region US
+```
+
+### 2. Install and run Contact (TUI)
+
+Contact is in the opkg feed (not baked into the image):
+
+```bash
+sudo opkg update
+sudo opkg install contact
+contact --host 127.0.0.1
+```
+
+With no arguments Contact first tries serial and then localhost TCP. Commands
+including `--settings` and `--host` remain available while the TUI is closed.
+
+For the PicoCalc's small display, enable **single-pane mode** either in the UI:
+
+- Settings (`` ` `` or F12) → App Settings → **Single pane mode** → `True`
+
+or in Contact's `config.json` (`"single_pane_mode": "True"`). The file lives
+next to the installed package; print its path with:
+
+```bash
+python3 -c 'import contact.ui.default_config as c; print(c.json_file_path)'
+```
+
+### 3. Enable public MQTT (direct mode)
+
+meshtasticd can connect directly to `mqtt.meshtastic.org`; no phone proxy is
+needed. Three settings are required — MQTT enabled, **client proxy off**, and
+at least one channel with `downlink` (or `uplink`) enabled, because the firmware
+disables MQTT completely without one of those:
+
+```bash
+meshtastic --host 127.0.0.1 --set mqtt.enabled true
+meshtastic --host 127.0.0.1 --set mqtt.proxy_to_client_enabled false
+meshtastic --host 127.0.0.1 --ch-index 0 --ch-set downlink_enabled true
+# optional: also publish your local LongFast traffic to the public broker
+# meshtastic --host 127.0.0.1 --ch-index 0 --ch-set uplink_enabled true
+sudo systemctl restart meshtasticd
+```
+
+Notes:
+
+- `proxy_to_client_enabled` tells the daemon to wait for a client (typically
+  the phone app) to relay MQTT messages. Contact is a local client and does
+  not proxy MQTT, so leave this `false` on a networked meshtasticd.
+- Region (e.g. `US`) must be set; it selects the MQTT topic root
+  (`msh/US/...`).
+- With `downlink` enabled, nodes heard via MQTT populate the local NodeDB and
+  therefore appear in Contact. Verify:
+
+```bash
+journalctl -u meshtasticd -f | grep -i mqtt   # "Received MQTT topic ..."
+meshtastic --host 127.0.0.1 --info           # nodedbCount grows
+```
+
+Restart Contact if it was already open so it reloads the larger node list.
+Some public-broker packets without a channel hash log
+`No suitable channel found for decoding, hash was 0x0!`; valid LongFast
+packets still decode and populate nodes.
 
 ## Troubleshooting
 
@@ -232,10 +342,10 @@ echo 0 > gpio106/value
 ### RESET Pin Issues
 
 If the module fails to initialize:
-1. Verify RESET pin is tied to 3.3V (not floating)
-2. Check for shorts to GND
-3. Measure voltage on RESET (should be ~3.3V stable)
-4. Try removing the 10kΩ resistor (use direct wire if power is stable)
+1. Verify RESET is connected to GPIO3_A7 (not floating or tied low)
+2. Verify the YAML has a `Reset:` entry with a `pin:` field
+3. Check for shorts to GND
+4. Try adding the optional 10 kΩ pull-up to 3.3 V
 
 ## References
 
