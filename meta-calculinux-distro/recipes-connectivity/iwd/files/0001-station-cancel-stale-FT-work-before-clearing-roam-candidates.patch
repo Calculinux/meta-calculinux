@@ -1,0 +1,67 @@
+From: Calculinux <calculinux@calculinux.org>
+Subject: [PATCH] station: cancel stale FT work before clearing roam candidates
+
+station_ft_work_ready() unconditionally dereferences the head of
+station->roam_bss_list.  station_roamed() and station_roam_failed() clear
+that list without cancelling a queued ft_work item, so a pending FT work
+can run later with an empty list and pass a NULL address to
+network_bss_find_by_addr(), crashing in memcmp().
+
+Cancel ft_work whenever the roam candidate list is discarded and guard
+station_ft_work_ready() against an empty list.
+
+Upstream-Status: Pending
+---
+--- a/src/station.c
++++ b/src/station.c
+@@ -1922,6 +1922,12 @@
+ 	return station->autoconnect;
+ }
+ 
++static void station_ft_work_cancel(struct station *station)
++{
++	if (station->ft_work.id)
++		wiphy_radio_work_done(station->wiphy, station->ft_work.id);
++}
++
+ static void station_roam_state_clear(struct station *station)
+ {
+ 	l_debug("%u", netdev_get_ifindex(station->netdev));
+@@ -1947,8 +1953,7 @@
+ 
+ 	ft_clear_authentications(netdev_get_ifindex(station->netdev));
+ 
+-	if (station->ft_work.id)
+-		wiphy_radio_work_done(station->wiphy, station->ft_work.id);
++	station_ft_work_cancel(station);
+ }
+ 
+ static void station_reset_connection_state(struct station *station)
+@@ -2361,6 +2366,7 @@
+ 	}
+ 
+ 	l_queue_clear(station->roam_bss_list, l_free);
++	station_ft_work_cancel(station);
+ 
+ 	/* Re-enable netconfig if it never finished on the last BSS */
+ 	if (station->netconfig_after_roam) {
+@@ -2390,6 +2396,7 @@
+ 	l_debug("%u", netdev_get_ifindex(station->netdev));
+ 
+ 	l_queue_clear(station->roam_bss_list, l_free);
++	station_ft_work_cancel(station);
+ 
+ 	/*
+ 	 * If we attempted a reassociation or a fast transition, and ended up
+@@ -2573,6 +2580,11 @@
+ 	struct scan_bss *bss;
+ 	int ret;
+ 
++	if (L_WARN_ON(!rbss)) {
++		station_roam_failed(station);
++		return true;
++	}
++
+ 	/* Very unlikely, but the BSS could have gone away */
+ 	bss = network_bss_find_by_addr(station->connected_network, rbss->addr);
+ 	if (!bss)
