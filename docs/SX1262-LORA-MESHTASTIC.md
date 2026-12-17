@@ -206,11 +206,13 @@ and reboot, or use the runtime-friendly overlay `sx1262-lora-runtime.dtbo`.
 
 ### 1. Enable the daemon and load the radio profile
 
-The `meshtasticd` package ships the service disabled and the PicoCalc SX1262
-profile under `available.d`; copy it into `config.d` to activate it, then
-start the service:
+The `meshtasticd` and `meshtastic-cli` packages are in the opkg feed (not
+baked into the image). Install them first; the service ships disabled and
+the PicoCalc SX1262 profile is under `available.d`:
 
 ```bash
+sudo opkg update
+sudo opkg install meshtasticd meshtastic-cli
 sudo cp /etc/meshtasticd/available.d/lora-lyra-picocalc-waveshare-sx1262.yaml \
         /etc/meshtasticd/config.d/
 sudo systemctl enable meshtasticd
