@@ -101,6 +101,7 @@ RDEPENDS:${PN} = " \
     parted \
     patch \
     patchelf \
+    pcsx-rearmed \
     pcsx-rearmed-libretro \
     picoarch \
     picocalc-kbd-test \
