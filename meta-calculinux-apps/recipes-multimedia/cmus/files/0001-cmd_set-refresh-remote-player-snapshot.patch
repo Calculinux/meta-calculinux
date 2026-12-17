@@ -1,0 +1,120 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Calculinux <noreply@calculinux.org>
+Date: Wed, 16 Dec 2026 07:50:00 +0000
+Subject: [PATCH] cmd_set: report only synchronous remote option errors
+
+When a remote `set` command triggers a synchronous audio reopen failure
+(for example setting output_plugin), player_set_op() stores the error in
+player_info_priv.error_msg. update_statusline() reads the public snapshot,
+so the remote client does not receive the failure.
+
+Add a command-scoped capture in player_error() that records only errors
+raised synchronously on the command-handling thread while a remote `set`
+is running. cmd_set clears any stale public error before redrawing and
+sends the captured error directly to the active client. The normal private
+error and change flags remain untouched for the regular UI path, including
+status_display_program and later background playback errors. Background
+errors arriving before the command are therefore not misattributed to it,
+and existing status notifications are not consumed.
+
+Upstream-Status: Pending
+Signed-off-by: Calculinux <noreply@calculinux.org>
+---
+--- a/command_mode.c
++++ b/command_mode.c
+@@ -425,7 +425,21 @@
+ 		}
+ 	}
+ 	if (value) {
++		bool remote = get_client_fd() != -1;
++
++		if (remote) {
++			player_info_clear_public_error();
++			player_command_error_begin();
++		}
+ 		option_set(arg, value);
++		if (remote) {
++			char *err = player_command_error_end();
++
++			if (err) {
++				error_msg("%s", err);
++				free(err);
++			}
++		}
+ 		help_win->changed = 1;
+ 		if (cur_view == TREE_VIEW) {
+ 			lib_track_win->changed = 1;
+--- a/player.c
++++ b/player.c
+@@ -77,6 +77,10 @@
+ 	.buffer_fill_changed = 0,
+ };
+ 
++static bool player_command_error_capture;
++static pthread_t player_command_error_owner;
++static char *player_command_error;
++
+ /* continue playing after track is finished? */
+ int player_cont = 1;
+ 
+@@ -467,11 +471,46 @@
+ 
+ 	free(player_info_priv.error_msg);
+ 	player_info_priv.error_msg = xstrdup(msg);
++	if (player_command_error_capture &&
++	    pthread_equal(pthread_self(), player_command_error_owner)) {
++		free(player_command_error);
++		player_command_error = xstrdup(msg);
++	}
+ 	player_info_priv_unlock();
+ 
+ 	d_print("ERROR: '%s'\n", msg);
+ }
+ 
++void player_info_clear_public_error(void)
++{
++	player_info_priv_lock();
++	free(player_info.error_msg);
++	player_info.error_msg = NULL;
++	player_info_priv_unlock();
++}
++
++void player_command_error_begin(void)
++{
++	player_info_priv_lock();
++	free(player_command_error);
++	player_command_error = NULL;
++	player_command_error_capture = true;
++	player_command_error_owner = pthread_self();
++	player_info_priv_unlock();
++}
++
++char *player_command_error_end(void)
++{
++	char *msg;
++
++	player_info_priv_lock();
++	player_command_error_capture = false;
++	msg = player_command_error;
++	player_command_error = NULL;
++	player_info_priv_unlock();
++	return msg;
++}
++
+ static void CMUS_FORMAT(2, 3) player_ip_error(int rc, const char *format, ...)
+ {
+ 	char buffer[1024];
+--- a/player.h
++++ b/player.h
+@@ -105,6 +105,9 @@
+ void player_set_buffer_chunks(unsigned int nr_chunks);
+ int player_get_buffer_chunks(void);
+ void player_info_snapshot(void);
++void player_info_clear_public_error(void);
++void player_command_error_begin(void);
++char *player_command_error_end(void);
+ 
+ void player_set_soft_volume(int l, int r);
+ void player_set_soft_vol(int soft);
+-- 
+2.56.1
