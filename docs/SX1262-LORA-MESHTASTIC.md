@@ -213,7 +213,8 @@ start the service:
 ```bash
 sudo cp /etc/meshtasticd/available.d/lora-lyra-picocalc-waveshare-sx1262.yaml \
         /etc/meshtasticd/config.d/
-sudo systemctl enable --now meshtasticd
+sudo systemctl enable meshtasticd
+sudo systemctl restart meshtasticd
 journalctl -u meshtasticd -f
 ```
 
@@ -222,6 +223,17 @@ Successful startup logs `SX126x init result 0`, `sx1262 init success`, and
 
 ```bash
 meshtastic --host 127.0.0.1 --info
+```
+
+The overlay creates `/dev/spidev3.0`, which the shipped profile uses. If
+another SPI overlay changes the bus numbering, update `spidev:` in the copied
+profile to match and restart the daemon.
+
+Set your radio region before using the radio (replace `US` with your region
+code):
+
+```bash
+meshtastic --host 127.0.0.1 --set lora.region US
 ```
 
 ### 2. Install and run Contact (TUI)
@@ -252,7 +264,7 @@ python3 -c 'import contact.ui.default_config as c; print(c.json_file_path)'
 
 meshtasticd can connect directly to `mqtt.meshtastic.org`; no phone proxy is
 needed. Three settings are required — MQTT enabled, **client proxy off**, and
-at least one channel with downlink (or uplink) enabled, because the firmware
+at least one channel with `downlink` (or `uplink`) enabled, because the firmware
 disables MQTT completely without one of those:
 
 ```bash
@@ -271,7 +283,7 @@ Notes:
   not proxy MQTT, so leave this `false` on a networked meshtasticd.
 - Region (e.g. `US`) must be set; it selects the MQTT topic root
   (`msh/US/...`).
-- With downlink enabled, nodes heard via MQTT populate the local NodeDB and
+- With `downlink` enabled, nodes heard via MQTT populate the local NodeDB and
   therefore appear in Contact. Verify:
 
 ```bash
