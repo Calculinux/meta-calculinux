@@ -202,18 +202,87 @@ cat /sys/kernel/config/device-tree/overlays/sx1262/status   # expect: applied
 If you see `rockchip-pinctrl ... unable to find group for node sx1262-pins`, use the merged-boot workflow
 and reboot, or use the runtime-friendly overlay `sx1262-lora-runtime.dtbo`.
 
-### 5. Verify Meshtastic Operation
+## Meshtastic setup
+
+### 1. Enable the daemon and load the radio profile
+
+The `meshtasticd` package ships the service disabled and the PicoCalc SX1262
+profile under `available.d`; copy it into `config.d` to activate it, then
+start the service:
 
 ```bash
-# Check meshtasticd is running
-systemctl status meshtasticd
-
-# Verify LoRA module is detected
-journalctl -u meshtasticd -f | grep -i "lora\|sx1262\|spi"
-
-# Check for packet reception
-meshtastic --info
+sudo cp /etc/meshtasticd/available.d/lora-lyra-picocalc-waveshare-sx1262.yaml \
+        /etc/meshtasticd/config.d/
+sudo systemctl enable --now meshtasticd
+journalctl -u meshtasticd -f
 ```
+
+Successful startup logs `SX126x init result 0`, `sx1262 init success`, and
+`API server listen on TCP port 4403`. Verify with the CLI:
+
+```bash
+meshtastic --host 127.0.0.1 --info
+```
+
+### 2. Install and run Contact (TUI)
+
+Contact is in the opkg feed (not baked into the image):
+
+```bash
+sudo opkg update
+sudo opkg install contact
+contact --host 127.0.0.1
+```
+
+With no arguments Contact first tries serial and then localhost TCP. Commands
+including `--settings` and `--host` remain available while the TUI is closed.
+
+For the PicoCalc's small display, enable **single-pane mode** either in the UI:
+
+- Settings (`` ` `` or F12) → App Settings → **Single pane mode** → `True`
+
+or in Contact's `config.json` (`"single_pane_mode": "True"`). The file lives
+next to the installed package; print its path with:
+
+```bash
+python3 -c 'import contact.ui.default_config as c; print(c.json_file_path)'
+```
+
+### 3. Enable public MQTT (direct mode)
+
+meshtasticd can connect directly to `mqtt.meshtastic.org`; no phone proxy is
+needed. Three settings are required — MQTT enabled, **client proxy off**, and
+at least one channel with downlink (or uplink) enabled, because the firmware
+disables MQTT completely without one of those:
+
+```bash
+meshtastic --host 127.0.0.1 --set mqtt.enabled true
+meshtastic --host 127.0.0.1 --set mqtt.proxy_to_client_enabled false
+meshtastic --host 127.0.0.1 --ch-index 0 --ch-set downlink_enabled true
+# optional: also publish your local LongFast traffic to the public broker
+# meshtastic --host 127.0.0.1 --ch-index 0 --ch-set uplink_enabled true
+sudo systemctl restart meshtasticd
+```
+
+Notes:
+
+- `proxy_to_client_enabled` tells the daemon to wait for a client (typically
+  the phone app) to relay MQTT messages. Contact is a local client and does
+  not proxy MQTT, so leave this `false` on a networked meshtasticd.
+- Region (e.g. `US`) must be set; it selects the MQTT topic root
+  (`msh/US/...`).
+- With downlink enabled, nodes heard via MQTT populate the local NodeDB and
+  therefore appear in Contact. Verify:
+
+```bash
+journalctl -u meshtasticd -f | grep -i mqtt   # "Received MQTT topic ..."
+meshtastic --host 127.0.0.1 --info           # nodedbCount grows
+```
+
+Restart Contact if it was already open so it reloads the larger node list.
+Some public-broker packets without a channel hash log
+`No suitable channel found for decoding, hash was 0x0!`; valid LongFast
+packets still decode and populate nodes.
 
 ## Troubleshooting
 

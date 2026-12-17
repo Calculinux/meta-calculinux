@@ -4,12 +4,17 @@ After=network-online.target
 StartLimitInterval=200
 StartLimitBurst=5
 
+# /root does not exist on Calculinux (root's home is /home/root); the old
+# WorkingDirectory=/root unit failed with CHDIR before starting, so there is
+# no service-created state under /root. ExecStartPre migrates any manually
+# created legacy VFS into /var/lib/meshtasticd without overwriting.
 [Service]
 User=root
 Group=root
 StateDirectory=meshtasticd
 Type=simple
-ExecStart=/usr/sbin/meshtasticd --fsdir=/var/lib/meshtasticd
+ExecStartPre=/usr/libexec/meshtasticd-vfs-migrate
+ExecStart=/usr/sbin/meshtasticd --config=/etc/meshtasticd/config.yaml --fsdir=/var/lib/meshtasticd
 Restart=always
 RestartSec=3
 

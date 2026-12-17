@@ -25,6 +25,7 @@ SRC_URI = " \
     git://github.com/meshtastic/platform-native.git;branch=develop;protocol=https;destsuffix=platform-native;name=platform \
     file://004-platformio-link-group.patch \
     file://meshtasticd.service \
+    file://meshtasticd-vfs-migrate.sh \
     file://meshtasticd.avahi.xml \
     file://available.d/lora-lyra-picocalc-waveshare-sx1262.yaml \
 "
@@ -152,6 +153,9 @@ do_install() {
     install -d ${D}${systemd_system_unitdir}
     install -m 0644 ${WORKDIR}/sources-unpack/meshtasticd.service ${D}${systemd_system_unitdir}/
 
+    install -d ${D}${libexecdir}
+    install -m 0755 ${WORKDIR}/sources-unpack/meshtasticd-vfs-migrate.sh ${D}${libexecdir}/meshtasticd-vfs-migrate
+
     if ${@bb.utils.contains('PACKAGECONFIG', 'avahi', 'true', 'false', d)}; then
         install -d ${D}${sysconfdir}/avahi/services
         install -m 0644 ${WORKDIR}/sources-unpack/meshtasticd.avahi.xml ${D}${sysconfdir}/avahi/services/meshtasticd.service
@@ -161,6 +165,7 @@ do_install() {
 FILES:${PN} += " \
     ${sysconfdir}/meshtasticd \
     ${systemd_system_unitdir}/meshtasticd.service \
+    ${libexecdir}/meshtasticd-vfs-migrate \
 "
 
 FILES:${PN}-dbg += "${sbindir}/.debug/meshtasticd"
