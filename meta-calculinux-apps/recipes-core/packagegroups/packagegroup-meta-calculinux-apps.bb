@@ -109,6 +109,7 @@ RDEPENDS:${PN} = " \
     python3-binwalk \
     python3-pip \
     python3-wik \
+    ratune \
     reddit-tui \
     retro8-libretro \
     retrorun \
