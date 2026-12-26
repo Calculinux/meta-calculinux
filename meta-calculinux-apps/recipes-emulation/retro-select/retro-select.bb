@@ -3,10 +3,11 @@ DESCRIPTION = "Retro select is a basic RetroRun ROM selector and launcher"
 HOMEPAGE = "https://github.com/gurubook/retro-select"
 SECTION = "emulation"
 
-LICENSE = "MIT & BSD-3-Clause"
+LICENSE = "MIT & BSD-3-Clause & OFL-1.1"
 LIC_FILES_CHKSUM = " \
     file://${S}/src/${GO_IMPORT}/LICENSE;md5=d1b829da56d7b83e03cae6b1204aa38e \
     file://${S}/pkg/mod/github.com/veandco/go-sdl2@v0.4.40/LICENSE;md5=8bd363de9cfc2208b76bde191549452f \
+    file://${S}/src/${GO_IMPORT}/internal/font/OFL.txt;md5=c0e4a8dc44030994b5f7f62afb80d2ee \
 " 
 
 inherit go-mod pkgconfig
@@ -18,8 +19,7 @@ do_compile[network] = "1"
 SRC_URI = "\
     git://${GO_IMPORT};destsuffix=git/src/${GO_IMPORT};nobranch=1;name=${BPN};protocol=https \
 "
-SRCREV = "33e0975a62a364a2f32c4fb4dd6db1e29b46d5a6"
-# PV = "1.0+git"
+SRCREV = "8ef2f2c26edd23efe692bf432eb50c608faa0711"
 
 S = "${WORKDIR}/git"
 
