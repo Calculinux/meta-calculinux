@@ -16,10 +16,12 @@ inherit go-mod pkgconfig
 # access because bitbake isolates tasks that do not declare it.
 do_compile[network] = "1"
 
+PV = "1.1.0"
+
 SRC_URI = "\
-    git://${GO_IMPORT};destsuffix=git/src/${GO_IMPORT};nobranch=1;name=${BPN};protocol=https \
+    git://${GO_IMPORT};destsuffix=git/src/${GO_IMPORT};branch=main;name=${BPN};protocol=https \
 "
-SRCREV = "8ef2f2c26edd23efe692bf432eb50c608faa0711"
+SRCREV = "65af13e4e278c4f776f4f255441842efdf14cd15"
 
 S = "${WORKDIR}/git"
 
